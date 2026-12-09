@@ -23,8 +23,12 @@ export type QuestionSet = {
 
 // ---------- Eggs and pets ----------
 
-export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
-export const RARITIES: Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
+// Egg types you can buy or earn.
+export type EggType = "common" | "uncommon" | "rare" | "epic" | "legendary";
+export const EGG_TYPES: EggType[] = ["common", "uncommon", "rare", "epic", "legendary"];
+// Pet rarities. "extinct" can only come out of an egg by luck.
+export type Rarity = EggType | "extinct";
+export const RARITIES: Rarity[] = ["common", "uncommon", "rare", "epic", "legendary", "extinct"];
 
 export const RARITY_STYLE: Record<Rarity, { label: string; badge: string; bg: string; border: string }> = {
   common: { label: "Common", badge: "bg-slate-100 text-slate-600", bg: "bg-slate-100", border: "border-slate-200" },
@@ -32,23 +36,31 @@ export const RARITY_STYLE: Record<Rarity, { label: string; badge: string; bg: st
   rare: { label: "Rare", badge: "bg-blue-100 text-blue-700", bg: "bg-blue-50", border: "border-blue-200" },
   epic: { label: "Epic", badge: "bg-purple-100 text-purple-700", bg: "bg-purple-50", border: "border-purple-200" },
   legendary: { label: "Legendary", badge: "bg-amber-100 text-amber-700", bg: "bg-amber-50", border: "border-amber-300" },
+  extinct: { label: "Extinct", badge: "bg-gradient-to-r from-red-600 to-slate-900 text-white", bg: "bg-gradient-to-br from-red-100 to-slate-200", border: "border-red-500" },
 };
 
-export const EGG_PRICE: Record<Rarity, number> = { common: 500, uncommon: 1500, rare: 3500, epic: 7500, legendary: 15000 };
-export const EGG_BLURB: Record<Rarity, string> = {
+export const EGG_PRICE: Record<EggType, number> = { common: 500, uncommon: 1500, rare: 3500, epic: 7500, legendary: 15000 };
+export const EGG_BLURB: Record<EggType, string> = {
   common: "The most affordable egg, with a chance at any rarity",
   uncommon: "Better odds for higher rarity pets",
   rare: "Higher chances for rare and epic pets",
   epic: "Great odds for epic and legendary pets",
-  legendary: "Best odds for legendary pets",
+  legendary: "Best odds for legendary pets, and a 1% shot at an extinct one",
 };
 // XP boost a pet gives in Practice Mode (never in Exam Mode).
-export const PET_BOOST: Record<Rarity, number> = { common: 1.05, uncommon: 1.15, rare: 1.25, epic: 1.4, legendary: 1.6 };
+export const PET_BOOST: Record<Rarity, number> = { common: 1.05, uncommon: 1.15, rare: 1.25, epic: 1.4, legendary: 1.6, extinct: 2 };
 // XP you get back when you sell a pet.
-export const PET_SELL: Record<Rarity, number> = { common: 100, uncommon: 300, rare: 800, epic: 2000, legendary: 5000 };
+export const PET_SELL: Record<Rarity, number> = { common: 100, uncommon: 300, rare: 800, epic: 2000, legendary: 5000, extinct: 20000 };
 
-export const HATCH_CORRECT = 50; // correct practice answers to hatch an egg
-export const HATCH_HOURS = 3; // or this many hours, whichever is first
+// To hatch an egg: this many correct practice answers, or this many hours,
+// whichever comes first. Rarer eggs take longer.
+export const HATCH: Record<EggType, { correct: number; hours: number }> = {
+  common: { correct: 20, hours: 1 },
+  uncommon: { correct: 35, hours: 2 },
+  rare: { correct: 50, hours: 4 },
+  epic: { correct: 75, hours: 8 },
+  legendary: { correct: 100, hours: 12 },
+};
 
 export type PetSpecies = { id: string; name: string; emoji: string; rarity: Rarity };
 
@@ -60,25 +72,28 @@ export const SPECIES: PetSpecies[] = [
   ...P("uncommon", [["🦊", "Foxy"], ["🐨", "Sleepy"], ["🐬", "Flipper"], ["🐳", "Blubber"], ["🦘", "Joey"], ["🐼", "Bamboo"], ["🦉", "Hoot"], ["🦔", "Spike"], ["🦦", "Otto"], ["🐙", "Inky"]]),
   ...P("rare", [["🦬", "Mighty"], ["🦩", "Flamingo"], ["🐺", "Howl"], ["🦜", "Polly"], ["🦭", "Sealy"], ["🦈", "Chomp"], ["🐆", "Dash"]]),
   ...P("epic", [["🪿", "Honker"], ["🦄", "Sparkle"], ["🦖", "Rex"], ["🦅", "Soar"], ["🐲", "Ember"]]),
-  ...P("legendary", [["🐯", "Royal"], ["🐉", "Drakon"], ["🦁", "Leo"]]),
+  ...P("legendary", [["🐯", "Royal"], ["🦚", "Majesty"], ["🦁", "Leo"]]),
+  ...P("extinct", [["🐉", "Drakon"]]),
 ];
 
-// Chance of each pet rarity for each egg type (adds to 1).
-const ODDS: Record<Rarity, number[]> = {
-  common: [0.7, 0.22, 0.06, 0.018, 0.002],
-  uncommon: [0.35, 0.45, 0.15, 0.045, 0.005],
-  rare: [0.1, 0.3, 0.45, 0.13, 0.02],
-  epic: [0, 0.1, 0.35, 0.47, 0.08],
-  legendary: [0, 0, 0.15, 0.45, 0.4],
+// Chance (%) of each pet rarity for each egg type, in RARITIES order:
+// common, uncommon, rare, epic, legendary, extinct. Each row adds to 100.
+export const ODDS: Record<EggType, number[]> = {
+  common: [70, 22, 6, 1.75, 0.15, 0.1],
+  uncommon: [35, 45, 15, 4.5, 0.5, 0],
+  rare: [10, 30, 45, 13, 2, 0],
+  epic: [0, 10, 35, 47, 8, 0],
+  legendary: [0, 0, 15, 44, 40, 1],
 };
 
-export type Egg = { id: string; rarity: Rarity; progress: number; boughtAt: number };
+export type Egg = { id: string; rarity: EggType; progress: number; boughtAt: number };
 export type Pet = { id: string; speciesId: string; hatchedAt: number };
 
-export function rollPet(egg: Rarity, rand = Math.random): PetSpecies {
-  const r = rand();
+export function rollPet(egg: EggType, rand = Math.random): PetSpecies {
+  const r = rand() * 100;
   let acc = 0;
-  let rarity: Rarity = "common";
+  // Fallback for rounding: the highest tier this egg can give.
+  let rarity: Rarity = RARITIES[ODDS[egg].findLastIndex((x) => x > 0)];
   for (let i = 0; i < RARITIES.length; i++) {
     acc += ODDS[egg][i];
     if (r < acc) {
@@ -90,12 +105,15 @@ export function rollPet(egg: Rarity, rand = Math.random): PetSpecies {
   return pool[Math.floor(rand() * pool.length)];
 }
 
+const RENAMED: Record<string, string> = { "legendary-drakon": "extinct-drakon" }; // Drakon became Extinct
+
 export function species(id: string) {
-  return SPECIES.find((s) => s.id === id)!;
+  return SPECIES.find((s) => s.id === (RENAMED[id] ?? id)) ?? SPECIES[0];
 }
 
 export function eggReady(egg: Egg, now: number) {
-  return egg.progress >= HATCH_CORRECT || now - egg.boughtAt >= HATCH_HOURS * 3600_000;
+  const h = HATCH[egg.rarity];
+  return egg.progress >= h.correct || now - egg.boughtAt >= h.hours * 3600_000;
 }
 
 // ---------- Player state ----------
@@ -195,7 +213,7 @@ export function recordAnswer(g0: Game, correct: boolean, mode: "practice" | "exa
     const gap = g.lastStudyDay ? Math.round((Date.parse(dk) - Date.parse(g.lastStudyDay)) / 86400000) : 99;
     streak = gap === 1 ? streak + 1 : 1;
   }
-  const eggs = correct && mode === "practice" ? g.eggs.map((e) => ({ ...e, progress: Math.min(HATCH_CORRECT, e.progress + 1) })) : g.eggs;
+  const eggs = correct && mode === "practice" ? g.eggs.map((e) => ({ ...e, progress: Math.min(HATCH[e.rarity].correct, e.progress + 1) })) : g.eggs;
   return {
     xp,
     game: {
@@ -213,11 +231,11 @@ export function recordAnswer(g0: Game, correct: boolean, mode: "practice" | "exa
   };
 }
 
-export function addEgg(g: Game, rarity: Rarity, now = Date.now()): Game {
+export function addEgg(g: Game, rarity: EggType, now = Date.now()): Game {
   return { ...g, eggs: [...g.eggs, { id: newId(), rarity, progress: 0, boughtAt: now }] };
 }
 
-export function buyEgg(g: Game, rarity: Rarity, now = Date.now()): Game | null {
+export function buyEgg(g: Game, rarity: EggType, now = Date.now()): Game | null {
   if (g.xpBalance < EGG_PRICE[rarity]) return null;
   return addEgg({ ...g, xpBalance: g.xpBalance - EGG_PRICE[rarity] }, rarity, now);
 }
@@ -241,7 +259,7 @@ export function sellPet(g: Game, petId: string): Game {
 
 // ---------- Goals ----------
 
-export type GoalStatus = { id: string; label: string; current: number; target: number; reward: Rarity; claimKey: string; claimed: boolean };
+export type GoalStatus = { id: string; label: string; current: number; target: number; reward: EggType; claimKey: string; claimed: boolean };
 
 export function goals(g0: Game, now = new Date()): GoalStatus[] {
   const g = freshen(g0, now);

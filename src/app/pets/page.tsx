@@ -9,8 +9,7 @@ import { useStore } from "@/lib/store";
 import {
   eggReady,
   hatch,
-  HATCH_CORRECT,
-  HATCH_HOURS,
+  HATCH,
   PET_BOOST,
   PET_SELL,
   RARITIES,
@@ -125,7 +124,8 @@ function PetsView() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {g.eggs.map((e) => {
                   const ready = eggReady(e, now);
-                  const hoursLeft = Math.max(0, HATCH_HOURS - (now - e.boughtAt) / 3600_000);
+                  const need = HATCH[e.rarity];
+                  const hoursLeft = Math.max(0, need.hours - (now - e.boughtAt) / 3600_000);
                   return (
                     <div key={e.id} className={`rounded-xl border-2 bg-white p-3 ${RARITY_STYLE[e.rarity].border}`}>
                       <div className={`grid h-24 place-items-center rounded-lg ${RARITY_STYLE[e.rarity].bg}`}>
@@ -141,10 +141,10 @@ function PetsView() {
                       ) : (
                         <>
                           <div className="mt-2 h-1.5 rounded-full bg-slate-200">
-                            <div className="h-1.5 rounded-full bg-pink-500" style={{ width: `${(e.progress / HATCH_CORRECT) * 100}%` }} />
+                            <div className="h-1.5 rounded-full bg-pink-500" style={{ width: `${(e.progress / need.correct) * 100}%` }} />
                           </div>
                           <p className="mt-1 text-[11px] text-slate-500">
-                            {e.progress}/{HATCH_CORRECT} correct · or {hoursLeft.toFixed(1)}h
+                            {e.progress}/{need.correct} correct · or {hoursLeft.toFixed(1)}h
                           </p>
                         </>
                       )}

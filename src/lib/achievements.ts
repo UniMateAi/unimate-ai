@@ -1,6 +1,6 @@
-import { addEgg, SPECIES, type Game, type Rarity } from "./game";
+import { addEgg, SPECIES, type Game, type EggType } from "./game";
 
-export type Reward = { xp: number } | { egg: Rarity };
+export type Reward = { xp: number } | { egg: EggType };
 
 export type Achievement = {
   id: string;

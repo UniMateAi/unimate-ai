@@ -5,7 +5,7 @@ import { Award, BookOpen, Info, Target, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EggIcon } from "@/components/EggIcon";
 import { useStore } from "@/lib/store";
-import { buyEgg, EGG_BLURB, EGG_PRICE, HATCH_CORRECT, HATCH_HOURS, RARITIES, RARITY_STYLE } from "@/lib/game";
+import { buyEgg, EGG_BLURB, EGG_PRICE, EGG_TYPES, HATCH, ODDS, RARITIES, RARITY_STYLE } from "@/lib/game";
 
 export default function Store() {
   return (
@@ -32,13 +32,13 @@ function StoreView() {
       </section>
 
       <p className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
-        <Info size={14} /> Spend XP on eggs. Eggs hatch after {HATCH_HOURS} hours or {HATCH_CORRECT} correct answers in Practice Mode.
+        <Info size={14} /> Spend XP on eggs. Each egg hatches after a number of correct answers in Practice Mode or a wait, whichever comes first. Rarer eggs take longer.
       </p>
 
       <section>
         <h2 className="mb-3 font-semibold">Available Eggs</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {RARITIES.map((r) => {
+          {EGG_TYPES.map((r) => {
             const price = EGG_PRICE[r];
             const short = price - balance;
             return (
@@ -49,6 +49,20 @@ function StoreView() {
                 <div className="space-y-2 p-4">
                   <p className="font-semibold">{RARITY_STYLE[r].label} Egg</p>
                   <p className="text-xs text-slate-500">{EGG_BLURB[r]}</p>
+                  <p className="text-[11px] text-slate-500">
+                    Hatches after {HATCH[r].correct} correct answers or {HATCH[r].hours}h
+                  </p>
+                  <div className="rounded-lg bg-slate-50 p-2 text-[11px]">
+                    <p className="mb-1 font-semibold text-slate-600">Odds</p>
+                    {RARITIES.map((pr, k) =>
+                      ODDS[r][k] > 0 ? (
+                        <div key={pr} className="flex justify-between">
+                          <span className={pr === "extinct" ? "font-semibold text-red-600" : "text-slate-600"}>{RARITY_STYLE[pr].label}</span>
+                          <span className="font-mono">{ODDS[r][k]}%</span>
+                        </div>
+                      ) : null,
+                    )}
+                  </div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1 text-sm font-bold text-amber-600">
                       <Zap size={14} /> {price.toLocaleString()}

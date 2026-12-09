@@ -23,27 +23,40 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-slate-200 bg-white py-3">
-        <Link href="/home" className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-emerald-500 text-white" title="UniMate AI">
-          <GraduationCap size={20} />
-        </Link>
-        {NAV.map((n) => {
-          const active = pathname === n.href;
-          const Icon = n.icon;
-          return (
-            <Link
-              key={n.href}
-              href={n.href}
-              title={n.ready ? n.label : `${n.label} (coming soon)`}
-              className={`grid h-9 w-9 place-items-center rounded-xl transition ${n.tone} ${
-                active ? "ring-2 ring-emerald-400 ring-offset-1" : "opacity-80 hover:opacity-100"
-              }`}
-            >
-              <Icon size={18} />
-            </Link>
-          );
-        })}
-      </aside>
+      {/* Sidebar: icons only, slides out over the page on hover to show names. */}
+      <div className="relative w-16 shrink-0">
+        <aside className="group fixed left-0 top-0 z-30 flex h-screen w-16 flex-col gap-1 overflow-y-auto overflow-x-hidden border-r border-slate-200 bg-white px-3.5 py-3 transition-[width,box-shadow] duration-200 hover:w-60 hover:shadow-xl focus-within:w-60 focus-within:shadow-xl">
+          <Link href="/home" className="mb-2 flex items-center gap-3" title="UniMate AI">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white">
+              <GraduationCap size={20} />
+            </span>
+            <span className="whitespace-nowrap font-semibold text-emerald-700 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              UniMate AI
+            </span>
+          </Link>
+          {NAV.map((n) => {
+            const active = pathname === n.href;
+            const Icon = n.icon;
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                className={`flex items-center gap-3 rounded-xl pr-2 transition ${active ? "bg-emerald-50" : "hover:bg-slate-50"}`}
+              >
+                <span
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${n.tone} ${active ? "ring-2 ring-emerald-400" : ""}`}
+                >
+                  <Icon size={18} />
+                </span>
+                <span className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-slate-700 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  {n.label}
+                  {!n.ready && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">Soon</span>}
+                </span>
+              </Link>
+            );
+          })}
+        </aside>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-8">

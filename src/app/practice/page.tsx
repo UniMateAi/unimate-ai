@@ -93,12 +93,12 @@ function Setup({ onStart }: { onStart: (c: QuizConfig) => void }) {
         <p className="mb-1 flex items-center gap-1 font-semibold">
           <Zap size={13} /> XP rules
         </p>
-        <p>• +5 XP for every answer, +15 more if it&apos;s correct</p>
+        <p>• Correct answer: 20 XP. Wrong answer: 5 XP</p>
         <p>• No penalty for wrong answers</p>
         <p>• Correct answers help your eggs hatch</p>
         {pet && (
           <p>
-            • {species(pet.speciesId).emoji} {species(pet.speciesId).name} (Lv {pet.level}) gives you {petBoost(pet)}x XP and levels up as you answer correctly
+            • {species(pet.speciesId).emoji} {species(pet.speciesId).name} (Lv {pet.level}) multiplies your XP by {petBoost(pet)}x for every correct answer in a row (max 100 XP per question)
           </p>
         )}
       </div>

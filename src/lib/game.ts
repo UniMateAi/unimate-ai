@@ -91,6 +91,7 @@ export type Pet = { id: string; speciesId: string; hatchedAt: number; level: num
 
 // ---------- Pet levels ----------
 export const MAX_LEVEL = 10;
+export const MAX_XP_PER_QUESTION = 100;
 export const BOOST_PER_LEVEL = 0.02; // +0.02x XP boost per level above 1
 // Correct practice answers (with the pet equipped) to go from level L to L+1.
 export const petXpToLevel = (level: number) => level * 10;
@@ -313,9 +314,16 @@ export function recordAnswer(
   const g = freshen(g0, now);
   const base = 5 + (correct ? 15 : 0);
   const powers = mode === "practice" ? activePowers(g) : [];
-  let xp = Math.round(mode === "practice" ? base * activeBoost(g) : base);
-  if (correct && session && powers.includes("doubleStart") && session.correctBefore < 5) xp *= 2;
-  if (correct && session && powers.includes("hotStreak") && session.streakBefore >= 2) xp += 5; // this answer makes 3+ in a row
+  let xp = base;
+  if (mode === "practice" && correct) {
+    // The pet boost compounds with each correct answer in a row:
+    // 1.6x pet: 20 -> 32 -> 51 -> 82 -> 100 (cap). A wrong answer resets it.
+    const inARow = (session?.streakBefore ?? 0) + 1;
+    xp = Math.round(base * Math.pow(activeBoost(g), inARow));
+    if (session && powers.includes("doubleStart") && session.correctBefore < 5) xp *= 2;
+    if (session && powers.includes("hotStreak") && session.streakBefore >= 2) xp += 5; // this answer makes 3+ in a row
+    xp = Math.min(MAX_XP_PER_QUESTION, xp);
+  }
   const hatchStep = powers.includes("fastHatch") ? 2 : 1;
   const foundEgg = correct && powers.includes("luckyFind") && rand() < 0.05;
   const dk = dayKey(now);

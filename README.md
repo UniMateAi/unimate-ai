@@ -22,7 +22,7 @@ Then open http://localhost:3000.
 
 ## Logins (Supabase)
 
-1. Run `supabase/schema.sql` once in the Supabase SQL Editor.
+1. Run `supabase/schema.sql` in the Supabase SQL Editor (safe to re-run after updates). It creates private user data plus the shared tables for leaderboards, study groups and shared question sets. Speed Race uses Supabase Realtime (no tables).
 2. In Netlify (Site configuration -> Environment variables) set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then redeploy.
 
 Without these the app still works and saves on the device only.

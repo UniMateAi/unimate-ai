@@ -7,7 +7,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { Unit } from "./grades";
-import { newGame, type Game, type QuestionSet } from "./game";
+import { freshen, newGame, weekKey, type Game, type QuestionSet } from "./game";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -115,6 +115,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .from("user_data")
         .upsert({ user_id: user.id, data, updated_at: new Date().toISOString() })
         .then(({ error }) => error && console.error("Couldn't save to your account", error));
+      // The public bits (name, uni, XP) for leaderboards and groups.
+      if (data.profile) {
+        const g = freshen(data.game);
+        client
+          .from("public_profiles")
+          .upsert({
+            user_id: user.id,
+            name: data.profile.name,
+            uni: data.profile.uni,
+            degrees: data.profile.degrees,
+            year: data.profile.year,
+            xp_total: g.xpTotal,
+            week_key: g.weekKey || weekKey(new Date()),
+            week_xp: g.weekXp,
+            correct: g.correct,
+            answered: g.answered,
+            study_seconds: g.studySeconds,
+            updated_at: new Date().toISOString(),
+          })
+          .then(({ error }) => error && console.error("Couldn't update leaderboard profile", error));
+      }
     }, 800);
     return () => clearTimeout(t);
   }, [data, loaded, user]);

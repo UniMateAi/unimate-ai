@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { Unit } from "./grades";
+import { newGame, type Game, type QuestionSet } from "./game";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -17,10 +18,11 @@ export type Profile = {
 };
 
 // Older saves had a single "degree" string.
-function migrate(d: AppData): AppData {
+function migrate(raw: Partial<AppData>): AppData {
+  const d: AppData = { ...empty(), ...raw, game: { ...newGame(), ...(raw.game ?? {}) } };
   const p = d.profile as (Profile & { degree?: string }) | null;
   if (p && !Array.isArray(p.degrees)) {
-    return { ...d, profile: { name: p.name, uni: p.uni, degrees: p.degree ? [p.degree] : [], year: p.year ?? 1 } };
+    d.profile = { name: p.name, uni: p.uni, degrees: p.degree ? [p.degree] : [], year: p.year ?? 1 };
   }
   return d;
 }
@@ -32,10 +34,12 @@ export function describeProfile(p: Profile) {
 export type AppData = {
   profile: Profile | null;
   units: Unit[];
+  game: Game;
+  sets: QuestionSet[];
 };
 
 const KEY = "unimate-data-v1";
-const empty: AppData = { profile: null, units: [] };
+const empty = (): AppData => ({ profile: null, units: [], game: newGame(), sets: [] });
 
 type Store = {
   data: AppData;
@@ -44,6 +48,8 @@ type Store = {
   authEnabled: boolean;
   setProfile: (p: Profile) => void;
   setUnits: (fn: (units: Unit[]) => Unit[]) => void;
+  setGame: (fn: (g: Game) => Game) => void;
+  setSets: (fn: (sets: QuestionSet[]) => QuestionSet[]) => void;
   reset: () => void;
   logOut: () => Promise<void>;
 };
@@ -120,12 +126,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     authEnabled: supabase !== null,
     setProfile: (profile) => setData((d) => ({ ...d, profile })),
     setUnits: (fn) => setData((d) => ({ ...d, units: fn(d.units) })),
-    reset: () => setData(empty),
+    setGame: (fn) => setData((d) => ({ ...d, game: fn(d.game) })),
+    setSets: (fn) => setData((d) => ({ ...d, sets: fn(d.sets) })),
+    reset: () => setData(empty()),
     logOut: async () => {
       await supabase?.auth.signOut();
       syncedFor.current = null;
       localStorage.removeItem(KEY);
-      setData(empty);
+      setData(empty());
     },
   };
 

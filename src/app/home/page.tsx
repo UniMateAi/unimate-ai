@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Library, ShieldCheck, Star, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock, Flame, ShieldCheck, Star, Target, Zap } from "lucide-react";
+import { EggIcon } from "@/components/EggIcon";
+import { claimGoal, freshen, goals, RARITY_STYLE } from "@/lib/game";
 import { AppShell } from "@/components/AppShell";
 import { Stat } from "@/components/Stat";
 import { DueLabel, daysUntil, upcomingItems } from "@/components/DueList";
@@ -19,18 +21,25 @@ export default function Home() {
 }
 
 function Dashboard() {
-  const { data } = useStore();
+  const { data, setGame } = useStore();
   const today = useToday();
   const profile = data.profile!;
-  const { gpa, wam } = overall(data.units);
+  const { gpa } = overall(data.units);
+  const game = freshen(data.game);
+  const goalList = today ? goals(data.game) : [];
   const upcoming = upcomingItems(data.units);
   const thisWeek = today ? upcoming.filter((x) => daysUntil(x.a.dueDate, today) <= 7).length : 0;
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 p-6 text-white shadow-sm">
-        <h1 className="text-2xl font-bold">Welcome back, {profile.name}! 👋</h1>
-        <p className="mt-1 text-sm text-emerald-50">{describeProfile(profile)}</p>
+      <section className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 p-6 text-white shadow-sm">
+        <div>
+          <h1 className="text-2xl font-bold">Welcome back, {profile.name}! 👋</h1>
+          <p className="mt-1 text-sm text-emerald-50">{describeProfile(profile)}</p>
+        </div>
+        <span className="hidden items-center gap-1 rounded-xl bg-white/20 px-3 py-2 font-bold sm:flex">
+          <Zap size={18} /> {game.xpTotal.toLocaleString()}
+        </span>
       </section>
 
       <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm">
@@ -42,10 +51,49 @@ function Dashboard() {
       </div>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={Library} label="Units" value={String(data.units.length)} tone="bg-emerald-50 text-emerald-600" />
+        <Stat icon={Zap} label="Total XP" value={game.xpTotal.toLocaleString()} tone="bg-amber-50 text-amber-600" />
+        <Stat icon={Flame} label="Day streak" value={`${game.streak}`} sub="days" tone="bg-orange-50 text-orange-600" />
         <Stat icon={CalendarDays} label="Due in the next 7 days" value={String(thisWeek)} tone="bg-sky-50 text-sky-600" />
-        <Stat icon={Star} label="GPA (out of 7)" value={gpa === null ? "—" : gpa.toFixed(2)} tone="bg-amber-50 text-amber-600" />
-        <Stat icon={TrendingUp} label="WAM" value={wam === null ? "—" : wam.toFixed(1)} tone="bg-violet-50 text-violet-600" />
+        <Stat icon={Star} label="GPA (out of 7)" value={gpa === null ? "—" : gpa.toFixed(2)} tone="bg-violet-50 text-violet-600" />
+      </section>
+
+      <section>
+        <h2 className="mb-3 flex items-center gap-2 font-semibold">
+          <Target size={18} className="text-emerald-600" /> Your goals
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {goalList.map((gl) => {
+            const done = gl.current >= gl.target;
+            return (
+              <div key={gl.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold">{gl.label}</p>
+                  <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${RARITY_STYLE[gl.reward].badge}`}>
+                    <EggIcon rarity={gl.reward} size={12} /> {RARITY_STYLE[gl.reward].label} egg
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  {Math.min(gl.current, gl.target).toLocaleString()} / {gl.target.toLocaleString()} XP
+                </p>
+                <div className="mt-2 h-2 rounded-full bg-slate-100">
+                  <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${Math.min(100, (gl.current / gl.target) * 100)}%` }} />
+                </div>
+                <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
+                  <span className="flex items-center gap-1">
+                    <Clock size={12} /> Resets {gl.id === "daily" ? "at midnight" : "on Monday"}
+                  </span>
+                  {gl.claimed ? (
+                    <span className="font-medium text-emerald-600">Claimed ✓</span>
+                  ) : done ? (
+                    <button onClick={() => setGame((g) => claimGoal(g, gl))} className="rounded-md bg-slate-900 px-2.5 py-1 font-semibold text-white">
+                      Claim egg
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section>

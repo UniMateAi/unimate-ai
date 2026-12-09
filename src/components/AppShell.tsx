@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { ArrowLeft, GraduationCap } from "lucide-react";
+import { ArrowLeft, Flame, GraduationCap, Zap } from "lucide-react";
+import { freshen } from "@/lib/game";
 import { NAV, navItem } from "@/lib/nav";
 import { useStore } from "@/lib/store";
 
@@ -75,9 +76,15 @@ export function AppShell({ page, children }: { page: string; children: ReactNode
               {item.label}
             </span>
           )}
+          <span className="ml-auto flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700" title="XP you can spend">
+            <Zap size={13} /> {data.game.xpBalance.toLocaleString()} XP
+          </span>
+          <span className="flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-600" title="Study streak">
+            <Flame size={13} /> {freshen(data.game).streak} days
+          </span>
           <Link
             href="/profile"
-            className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-emerald-500 text-sm font-semibold text-white"
+            className=" grid h-8 w-8 place-items-center rounded-full bg-emerald-500 text-sm font-semibold text-white"
             title="Profile"
           >
             {data.profile.name.slice(0, 1).toUpperCase() || "?"}

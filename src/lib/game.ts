@@ -87,7 +87,18 @@ export const ODDS: Record<EggType, number[]> = {
 };
 
 export type Egg = { id: string; rarity: EggType; progress: number; boughtAt: number };
-export type Pet = { id: string; speciesId: string; hatchedAt: number };
+export type Pet = { id: string; speciesId: string; hatchedAt: number; level: number; petXp: number };
+
+// ---------- Pet levels ----------
+export const MAX_LEVEL = 10;
+export const BOOST_PER_LEVEL = 0.02; // +0.02x XP boost per level above 1
+// Correct practice answers (with the pet equipped) to go from level L to L+1.
+export const petXpToLevel = (level: number) => level * 10;
+// XP cost to level up from level L, scaled by rarity.
+const LEVEL_COST_MULT: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3, epic: 5, legendary: 8, extinct: 12 };
+export const levelCost = (rarity: Rarity, level: number) => 100 * level * LEVEL_COST_MULT[rarity];
+
+export type DuplicateMode = "keep" | "sell" | "merge";
 
 export function rollPet(egg: EggType, rand = Math.random): PetSpecies {
   const r = rand() * 100;
@@ -106,6 +117,42 @@ export function rollPet(egg: EggType, rand = Math.random): PetSpecies {
 }
 
 const RENAMED: Record<string, string> = { "legendary-drakon": "extinct-drakon" }; // Drakon became Extinct
+
+// ---------- Superpowers (Practice Mode only, never in Exams) ----------
+
+export type PowerId = "secondChance" | "luckyFind" | "hotStreak" | "timeFreeze" | "fastHatch" | "fiftyFifty" | "doubleStart";
+
+export const POWERS: Record<PowerId, { name: string; emoji: string; description: string }> = {
+  secondChance: { name: "Second Chance", emoji: "🔁", description: "Your first wrong answer each session doesn't count. Try again." },
+  luckyFind: { name: "Lucky Find", emoji: "🍀", description: "5% chance to find a Common egg with each correct answer." },
+  hotStreak: { name: "Hot Streak", emoji: "🔥", description: "+5 bonus XP per correct answer once you're 3 in a row." },
+  timeFreeze: { name: "Time Freeze", emoji: "⏸️", description: "+2 extra minutes on timed practice." },
+  fastHatch: { name: "Fast Hatch", emoji: "🐣", description: "Correct answers count double towards hatching eggs." },
+  fiftyFifty: { name: "50/50", emoji: "✂️", description: "Once per session, remove two wrong options." },
+  doubleStart: { name: "Double Start", emoji: "⚡", description: "Your first 5 correct answers each session give double XP." },
+};
+
+const LEGENDARY_POWERS: PowerId[] = ["fiftyFifty", "doubleStart", "fastHatch"];
+export const SPECIES_POWERS: Record<string, PowerId[]> = {
+  "epic-honker": ["secondChance"],
+  "epic-sparkle": ["luckyFind"],
+  "epic-rex": ["hotStreak"],
+  "epic-soar": ["timeFreeze"],
+  "epic-ember": ["fastHatch"],
+  "legendary-royal": LEGENDARY_POWERS,
+  "legendary-majesty": LEGENDARY_POWERS,
+  "legendary-leo": LEGENDARY_POWERS,
+  "extinct-drakon": ["fiftyFifty", "secondChance", "hotStreak", "fastHatch", "luckyFind"],
+};
+
+export function speciesPowers(speciesId: string): PowerId[] {
+  return SPECIES_POWERS[species(speciesId).id] ?? [];
+}
+
+export function activePowers(g: Game): PowerId[] {
+  const p = activePet(g);
+  return p ? speciesPowers(p.speciesId) : [];
+}
 
 export function species(id: string) {
   return SPECIES.find((s) => s.id === (RENAMED[id] ?? id)) ?? SPECIES[0];
@@ -137,6 +184,8 @@ export type Game = {
   eggs: Egg[];
   pets: Pet[];
   claimed: string[]; // achievement ids
+  activePetId: string | null; // the equipped pet whose boost applies
+  duplicateMode: DuplicateMode; // what happens when you hatch a pet you already have
   goalsClaimed: string[]; // e.g. "day:2026-12-09", "week:2026-W50"
 };
 
@@ -160,6 +209,8 @@ export const newGame = (): Game => ({
   pets: [],
   claimed: [],
   goalsClaimed: [],
+  activePetId: null,
+  duplicateMode: "keep",
 });
 
 export const DAILY_GOAL = 300;
@@ -192,32 +243,95 @@ export function freshen(g: Game, now = new Date()): Game {
   return next;
 }
 
-export function bestPetBoost(g: Game) {
-  return g.pets.reduce((best, p) => Math.max(best, PET_BOOST[species(p.speciesId).rarity]), 1);
+export function petBoost(p: Pet) {
+  return Math.round((PET_BOOST[species(p.speciesId).rarity] + BOOST_PER_LEVEL * ((p.level ?? 1) - 1)) * 100) / 100;
 }
 
-export function bestPet(g: Game) {
+// The equipped pet, or your strongest one if none is equipped.
+export function activePet(g: Game): Pet | null {
+  const chosen = g.pets.find((p) => p.id === g.activePetId);
+  if (chosen) return chosen;
   let top: Pet | null = null;
-  for (const p of g.pets) if (!top || PET_BOOST[species(p.speciesId).rarity] > PET_BOOST[species(top.speciesId).rarity]) top = p;
+  for (const p of g.pets) if (!top || petBoost(p) > petBoost(top)) top = p;
   return top;
 }
 
+export function activeBoost(g: Game) {
+  const p = activePet(g);
+  return p ? petBoost(p) : 1;
+}
+
+function addLevels(p: Pet, n: number): Pet {
+  return { ...p, level: Math.min(MAX_LEVEL, p.level + n), petXp: p.level + n >= MAX_LEVEL ? 0 : p.petXp };
+}
+
+// Give the equipped pet pet-XP for a correct answer, levelling up as it fills.
+function trainActive(g: Game): Game {
+  const a = activePet(g);
+  if (!a || a.level >= MAX_LEVEL) return g;
+  let p = { ...a, petXp: a.petXp + 1 };
+  if (p.petXp >= petXpToLevel(p.level)) p = { ...p, level: p.level + 1, petXp: 0 };
+  return { ...g, pets: g.pets.map((x) => (x.id === p.id ? p : x)) };
+}
+
+export function equip(g: Game, petId: string): Game {
+  return { ...g, activePetId: petId };
+}
+
+export function buyLevel(g: Game, petId: string): Game | null {
+  const p = g.pets.find((x) => x.id === petId);
+  if (!p || p.level >= MAX_LEVEL) return null;
+  const cost = levelCost(species(p.speciesId).rarity, p.level);
+  if (g.xpBalance < cost) return null;
+  return { ...g, xpBalance: g.xpBalance - cost, pets: g.pets.map((x) => (x.id === petId ? addLevels(x, 1) : x)) };
+}
+
+// Merge another copy of the same pet into this one: +1 level per copy.
+export function merge(g: Game, petId: string, dupId: string): Game | null {
+  const p = g.pets.find((x) => x.id === petId);
+  const d = g.pets.find((x) => x.id === dupId);
+  if (!p || !d || p.id === d.id || species(p.speciesId).id !== species(d.speciesId).id || p.level >= MAX_LEVEL) return null;
+  return {
+    ...g,
+    activePetId: g.activePetId === d.id ? p.id : g.activePetId,
+    pets: g.pets.filter((x) => x.id !== d.id).map((x) => (x.id === p.id ? addLevels(x, d.level) : x)),
+  };
+}
+
 // Record one answered question. Practice gets the pet boost; exams don't.
-export function recordAnswer(g0: Game, correct: boolean, mode: "practice" | "exam" | "race", now = new Date()): { game: Game; xp: number } {
+// Session info used by superpowers in Practice Mode.
+export type Session = { streakBefore: number; correctBefore: number };
+
+export function recordAnswer(
+  g0: Game,
+  correct: boolean,
+  mode: "practice" | "exam" | "race",
+  now = new Date(),
+  session?: Session,
+  rand = Math.random,
+): { game: Game; xp: number; foundEgg: boolean } {
   const g = freshen(g0, now);
   const base = 5 + (correct ? 15 : 0);
-  const xp = Math.round(mode === "practice" ? base * bestPetBoost(g) : base);
+  const powers = mode === "practice" ? activePowers(g) : [];
+  let xp = Math.round(mode === "practice" ? base * activeBoost(g) : base);
+  if (correct && session && powers.includes("doubleStart") && session.correctBefore < 5) xp *= 2;
+  if (correct && session && powers.includes("hotStreak") && session.streakBefore >= 2) xp += 5; // this answer makes 3+ in a row
+  const hatchStep = powers.includes("fastHatch") ? 2 : 1;
+  const foundEgg = correct && powers.includes("luckyFind") && rand() < 0.05;
   const dk = dayKey(now);
   let streak = g.streak;
   if (g.lastStudyDay !== dk) {
     const gap = g.lastStudyDay ? Math.round((Date.parse(dk) - Date.parse(g.lastStudyDay)) / 86400000) : 99;
     streak = gap === 1 ? streak + 1 : 1;
   }
-  const eggs = correct && mode === "practice" ? g.eggs.map((e) => ({ ...e, progress: Math.min(HATCH[e.rarity].correct, e.progress + 1) })) : g.eggs;
+  const grown = correct && mode === "practice" ? g.eggs.map((e) => ({ ...e, progress: Math.min(HATCH[e.rarity].correct, e.progress + hatchStep) })) : g.eggs;
+  const eggs = foundEgg ? [...grown, { id: newId(), rarity: "common" as const, progress: 0, boughtAt: now.getTime() }] : grown;
+  const trained = correct && mode === "practice" ? trainActive(g) : g;
   return {
     xp,
+    foundEgg,
     game: {
-      ...g,
+      ...trained,
       xpTotal: g.xpTotal + xp,
       xpBalance: g.xpBalance + xp,
       dayXp: g.dayXp + xp,
@@ -240,21 +354,38 @@ export function buyEgg(g: Game, rarity: EggType, now = Date.now()): Game | null 
   return addEgg({ ...g, xpBalance: g.xpBalance - EGG_PRICE[rarity] }, rarity, now);
 }
 
-export function hatch(g: Game, eggId: string, now = Date.now(), rand = Math.random): { game: Game; pet: PetSpecies } | null {
+export type HatchResult = { game: Game; pet: PetSpecies; outcome: "new" | "kept" | "sold" | "merged"; xp?: number };
+
+export function hatch(g: Game, eggId: string, now = Date.now(), rand = Math.random): HatchResult | null {
   const egg = g.eggs.find((e) => e.id === eggId);
   if (!egg || !eggReady(egg, now)) return null;
   const pet = rollPet(egg.rarity, rand);
-  return {
-    pet,
-    game: { ...g, petsHatched: g.petsHatched + 1, eggs: g.eggs.filter((e) => e.id !== eggId), pets: [...g.pets, { id: newId(), speciesId: pet.id, hatchedAt: now }] },
-  };
+  const base: Game = { ...g, petsHatched: g.petsHatched + 1, eggs: g.eggs.filter((e) => e.id !== eggId) };
+  const owned = g.pets.filter((p) => species(p.speciesId).id === pet.id);
+  const fresh: Pet = { id: newId(), speciesId: pet.id, hatchedAt: now, level: 1, petXp: 0 };
+
+  if (owned.length > 0 && g.duplicateMode === "merge") {
+    const target = owned.filter((p) => p.level < MAX_LEVEL).sort((a, b) => b.level - a.level)[0];
+    if (target) return { pet, outcome: "merged", game: { ...base, pets: base.pets.map((p) => (p.id === target.id ? addLevels(p, 1) : p)) } };
+  }
+  if (owned.length > 0 && (g.duplicateMode === "sell" || g.duplicateMode === "merge")) {
+    const xp = PET_SELL[pet.rarity];
+    return { pet, outcome: "sold", xp, game: { ...base, xpBalance: base.xpBalance + xp, petsSold: base.petsSold + 1 } };
+  }
+  return { pet, outcome: owned.length ? "kept" : "new", game: { ...base, pets: [...base.pets, fresh] } };
 }
 
 export function sellPet(g: Game, petId: string): Game {
   const p = g.pets.find((x) => x.id === petId);
   if (!p) return g;
   const xp = PET_SELL[species(p.speciesId).rarity];
-  return { ...g, pets: g.pets.filter((x) => x.id !== petId), xpBalance: g.xpBalance + xp, petsSold: g.petsSold + 1 };
+  return {
+    ...g,
+    activePetId: g.activePetId === petId ? null : g.activePetId,
+    pets: g.pets.filter((x) => x.id !== petId),
+    xpBalance: g.xpBalance + xp,
+    petsSold: g.petsSold + 1,
+  };
 }
 
 // ---------- Goals ----------

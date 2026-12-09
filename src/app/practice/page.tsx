@@ -9,7 +9,7 @@ import { SetEditor } from "@/components/SetEditor";
 import { Field, NoQuestions, SourcePicker, setupInput, shuffle, useSourceState, type QuizConfig } from "@/components/QuizSetup";
 import { useStore } from "@/lib/store";
 import { newId } from "@/lib/grades";
-import { bestPet, bestPetBoost, species } from "@/lib/game";
+import { activePet, petBoost, species } from "@/lib/game";
 
 export default function Practice() {
   return (
@@ -49,7 +49,7 @@ function Setup({ onStart }: { onStart: (c: QuizConfig) => void }) {
   const [count, setCount] = useState(10);
   const [timer, setTimer] = useState(false);
   const [minutes, setMinutes] = useState(10);
-  const pet = bestPet(data.game);
+  const pet = activePet(data.game);
 
   if (sources.length === 0) return <NoQuestions />;
 
@@ -98,7 +98,7 @@ function Setup({ onStart }: { onStart: (c: QuizConfig) => void }) {
         <p>• Correct answers help your eggs hatch</p>
         {pet && (
           <p>
-            • {species(pet.speciesId).emoji} {species(pet.speciesId).name} gives you {bestPetBoost(data.game)}x XP
+            • {species(pet.speciesId).emoji} {species(pet.speciesId).name} (Lv {pet.level}) gives you {petBoost(pet)}x XP and levels up as you answer correctly
           </p>
         )}
       </div>

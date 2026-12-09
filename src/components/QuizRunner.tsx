@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, XCircle, Zap } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { recordAnswer, type Question } from "@/lib/game";
+import { activePowers, POWERS, recordAnswer, type Question } from "@/lib/game";
 
 type Mode = "practice" | "exam";
 
@@ -26,7 +26,15 @@ export function QuizRunner({
   const [revealed, setRevealed] = useState(false); // practice only
   const [xpEarned, setXpEarned] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [left, setLeft] = useState(minutes ? minutes * 60 : null);
+  // Superpowers of the equipped pet, Practice Mode only.
+  const [powers] = useState(() => (mode === "practice" ? activePowers(data.game) : []));
+  const [left, setLeft] = useState(minutes ? minutes * 60 + (powers.includes("timeFreeze") ? 120 : 0) : null);
+  const [run, setRun] = useState({ streak: 0, correct: 0 });
+  const [fiftyUsed, setFiftyUsed] = useState(false);
+  const [hidden, setHidden] = useState<number[]>([]); // options removed by 50/50 on this question
+  const [secondUsed, setSecondUsed] = useState(false);
+  const [struck, setStruck] = useState<number | null>(null); // wrong pick forgiven by Second Chance
+  const [toast, setToast] = useState("");
   const started = useRef(0);
 
   useEffect(() => {
@@ -70,8 +78,21 @@ export function QuizRunner({
       setPicked((p) => p.map((x, k) => (k === i ? opt : x)));
       setRevealed(true);
       const ok = opt === q.answer;
-      setXpEarned((x) => x + recordAnswer(data.game, ok, "practice").xp);
-      setGame((g) => recordAnswer(g, ok, "practice").game);
+      if (!ok && powers.includes("secondChance") && !secondUsed) {
+        setSecondUsed(true);
+        setStruck(opt);
+        setPicked((p) => p.map((x, k) => (k === i ? null : x)));
+        setRevealed(false);
+        setToast("🔁 Second Chance! That one doesn't count. Try again.");
+        return;
+      }
+      const session = { streakBefore: run.streak, correctBefore: run.correct };
+      const r = Math.random();
+      const res = recordAnswer(data.game, ok, "practice", new Date(), session, () => r);
+      setXpEarned((x) => x + res.xp);
+      setGame((g) => recordAnswer(g, ok, "practice", new Date(), session, () => r).game);
+      setRun((s) => ({ streak: ok ? s.streak + 1 : 0, correct: s.correct + (ok ? 1 : 0) }));
+      setToast(res.foundEgg ? "🍀 Lucky Find! You found a Common egg." : "");
     } else {
       setPicked((p) => p.map((x, k) => (k === i ? opt : x)));
     }
@@ -144,11 +165,28 @@ export function QuizRunner({
       <div className="h-1.5 rounded-full bg-slate-200">
         <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${((i + 1) / questions.length) * 100}%` }} />
       </div>
+      {powers.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {powers.map((pw) => (
+            <span key={pw} title={POWERS[pw].description} className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-700">
+              {POWERS[pw].emoji} {POWERS[pw].name}
+            </span>
+          ))}
+          {run.streak >= 3 && powers.includes("hotStreak") && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-700">🔥 {run.streak} in a row</span>}
+        </div>
+      )}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <p className="text-lg font-semibold">{q.prompt}</p>
         <div className="mt-5 space-y-2">
           {q.options.map((o, k) => {
+            if (hidden.includes(k)) return null;
+            if (struck === k)
+              return (
+                <button key={k} disabled className="w-full rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-left text-sm text-red-400 line-through">
+                  {o}
+                </button>
+              );
             const chosen = picked[i] === k;
             let tone = chosen ? "border-emerald-500 bg-emerald-50" : "border-slate-200 hover:border-slate-300";
             if (mode === "practice" && revealed) {
@@ -163,6 +201,19 @@ export function QuizRunner({
             );
           })}
         </div>
+        {toast && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">{toast}</p>}
+        {mode === "practice" && powers.includes("fiftyFifty") && !fiftyUsed && !revealed && q.options.length > 2 && (
+          <button
+            onClick={() => {
+              const wrong = q.options.map((_, k) => k).filter((k) => k !== q.answer && k !== struck);
+              setHidden(wrong.sort(() => Math.random() - 0.5).slice(0, 2));
+              setFiftyUsed(true);
+            }}
+            className="mt-3 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700"
+          >
+            ✂️ Use 50/50
+          </button>
+        )}
         {mode === "practice" && revealed && (
           <div className={`mt-4 rounded-lg px-4 py-3 text-sm ${picked[i] === q.answer ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>
             <p className="font-semibold">{picked[i] === q.answer ? "Correct! 🎉" : `Not quite. The answer is "${q.options[q.answer]}".`}</p>
@@ -185,6 +236,9 @@ export function QuizRunner({
               else {
                 setI(i + 1);
                 setRevealed(false);
+                setHidden([]);
+                setStruck(null);
+                setToast("");
               }
             }}
             className="flex-1 rounded-lg bg-gradient-to-r from-green-500 to-emerald-500 py-3 text-sm font-semibold text-white disabled:opacity-40"

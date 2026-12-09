@@ -19,7 +19,9 @@ export type Profile = {
 
 // Older saves had a single "degree" string.
 function migrate(raw: Partial<AppData>): AppData {
-  const d: AppData = { ...empty(), ...raw, game: { ...newGame(), ...(raw.game ?? {}) } };
+  const game = { ...newGame(), ...(raw.game ?? {}) };
+  game.pets = game.pets.map((p) => ({ ...p, level: p.level ?? 1, petXp: p.petXp ?? 0 }));
+  const d: AppData = { ...empty(), ...raw, game };
   const p = d.profile as (Profile & { degree?: string }) | null;
   if (p && !Array.isArray(p.degrees)) {
     d.profile = { name: p.name, uni: p.uni, degrees: p.degree ? [p.degree] : [], year: p.year ?? 1 };

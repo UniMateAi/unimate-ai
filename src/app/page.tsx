@@ -13,9 +13,14 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
         <Logo />
-        <Link href="/tracker" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100">
-          Open tracker
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/login" className="rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100">
+            Log in
+          </Link>
+          <Link href="/tracker" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100">
+            Open tracker
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6">

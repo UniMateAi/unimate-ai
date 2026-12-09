@@ -1,10 +1,13 @@
 "use client";
 
-// Saves everything in the browser (localStorage) for now.
-// When we add Supabase logins, this is the one file that changes.
+// Keeps the student's data in the browser (localStorage), and when they're
+// logged in, also saves it to their Supabase account so it follows them
+// between devices.
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { User } from "@supabase/supabase-js";
 import type { Unit } from "./grades";
+import { supabase } from "./supabase";
 
 export type Profile = {
   name: string;
@@ -23,9 +26,12 @@ const empty: AppData = { profile: null, units: [] };
 type Store = {
   data: AppData;
   loaded: boolean;
+  user: User | null;
+  authEnabled: boolean;
   setProfile: (p: Profile) => void;
   setUnits: (fn: (units: Unit[]) => Unit[]) => void;
   reset: () => void;
+  logOut: () => Promise<void>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -33,7 +39,10 @@ const StoreContext = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(empty);
   const [loaded, setLoaded] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const syncedFor = useRef<string | null>(null); // which user's cloud data we've loaded
 
+  // 1. Load what's saved on this device.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
@@ -45,16 +54,65 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLoaded(true);
   }, []);
 
+  // 2. Keep track of who's logged in.
   useEffect(() => {
-    if (loaded) localStorage.setItem(KEY, JSON.stringify(data));
-  }, [data, loaded]);
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  // 3. When someone logs in, pull their saved data. If their account is
+  //    empty (first login), keep what's on this device and upload it.
+  useEffect(() => {
+    if (!supabase || !user || !loaded || syncedFor.current === user.id) return;
+    const client = supabase;
+    client
+      .from("user_data")
+      .select("data")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data: row, error }) => {
+        if (error) {
+          console.error("Couldn't load your saved data", error);
+          return;
+        }
+        const cloud = row?.data as AppData | undefined;
+        if (cloud && cloud.profile) setData(cloud);
+        syncedFor.current = user.id;
+      });
+  }, [user, loaded]);
+
+  // 4. Save every change: to this device straight away, and to the account
+  //    a moment later (so typing doesn't send a request per keystroke).
+  useEffect(() => {
+    if (!loaded) return;
+    localStorage.setItem(KEY, JSON.stringify(data));
+    if (!supabase || !user || syncedFor.current !== user.id) return;
+    const client = supabase;
+    const t = setTimeout(() => {
+      client
+        .from("user_data")
+        .upsert({ user_id: user.id, data, updated_at: new Date().toISOString() })
+        .then(({ error }) => error && console.error("Couldn't save to your account", error));
+    }, 800);
+    return () => clearTimeout(t);
+  }, [data, loaded, user]);
 
   const store: Store = {
     data,
     loaded,
+    user,
+    authEnabled: supabase !== null,
     setProfile: (profile) => setData((d) => ({ ...d, profile })),
     setUnits: (fn) => setData((d) => ({ ...d, units: fn(d.units) })),
     reset: () => setData(empty),
+    logOut: async () => {
+      await supabase?.auth.signOut();
+      syncedFor.current = null;
+      localStorage.removeItem(KEY);
+      setData(empty);
+    },
   };
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

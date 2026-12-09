@@ -20,6 +20,13 @@ Then open http://localhost:3000.
 - `src/app/tracker/page.tsx` - the tracker
 - `src/components/UnitCard.tsx` - one unit with its assessments
 
+## Logins (Supabase)
+
+1. Run `supabase/schema.sql` once in the Supabase SQL Editor.
+2. In Netlify (Site configuration -> Environment variables) set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then redeploy.
+
+Without these the app still works and saves on the device only.
+
 ## Deploy
 
 Hosted on Netlify: connect this GitHub repo, and it builds with `npm run build`.

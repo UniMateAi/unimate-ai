@@ -8,7 +8,7 @@ import { useStore } from "@/lib/store";
 import { newId, overall, type Unit } from "@/lib/grades";
 
 export default function Tracker() {
-  const { data, loaded, setUnits, reset } = useStore();
+  const { data, loaded, setUnits, reset, user, authEnabled, logOut } = useStore();
   const [today, setToday] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,14 +48,28 @@ export default function Tracker() {
     <div className="mx-auto w-full max-w-4xl px-6 py-6">
       <header className="flex items-center justify-between">
         <Logo />
-        <button
-          className="text-xs text-slate-400 hover:text-red-600"
-          onClick={() => {
-            if (confirm("Clear all your data on this device?")) reset();
-          }}
-        >
-          Reset
-        </button>
+        <div className="flex items-center gap-4 text-sm">
+          {authEnabled && !user && (
+            <Link href="/login" className="rounded-lg bg-emerald-600 px-3 py-2 font-medium text-white hover:bg-emerald-700">
+              Save to an account
+            </Link>
+          )}
+          {user && (
+            <button className="text-slate-500 hover:text-slate-900" onClick={() => logOut()}>
+              Log out
+            </button>
+          )}
+          {!user && (
+            <button
+              className="text-xs text-slate-400 hover:text-red-600"
+              onClick={() => {
+                if (confirm("Clear all your data on this device?")) reset();
+              }}
+            >
+              Reset
+            </button>
+          )}
+        </div>
       </header>
 
       <h1 className="mt-8 text-2xl font-bold">G&apos;day {data.profile.name} 👋</h1>
@@ -102,7 +116,7 @@ export default function Tracker() {
       </section>
 
       <p className="mt-10 text-center text-xs text-slate-400">
-        Your data is saved on this device. Grades use the common scale (HD 85+, D 75+, CR 65+, P 50+). Check your uni&apos;s rules for exact GPA and WAM.
+        {user ? `Saved to your account (${user.email}).` : "Your data is saved on this device."} Grades use the common scale (HD 85+, D 75+, CR 65+, P 50+). Check your uni&apos;s rules for exact GPA and WAM.
       </p>
     </div>
   );

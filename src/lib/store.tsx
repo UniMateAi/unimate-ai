@@ -12,8 +12,22 @@ import { supabase } from "./supabase";
 export type Profile = {
   name: string;
   uni: string;
-  degree: string;
+  degrees: string[]; // one, or two for a double degree
+  year: number; // year level, 1-5
 };
+
+// Older saves had a single "degree" string.
+function migrate(d: AppData): AppData {
+  const p = d.profile as (Profile & { degree?: string }) | null;
+  if (p && !Array.isArray(p.degrees)) {
+    return { ...d, profile: { name: p.name, uni: p.uni, degrees: p.degree ? [p.degree] : [], year: p.year ?? 1 } };
+  }
+  return d;
+}
+
+export function describeProfile(p: Profile) {
+  return [p.uni, `Year ${p.year}`, p.degrees.join(" / ")].filter(Boolean).join(" • ");
+}
 
 export type AppData = {
   profile: Profile | null;
@@ -47,7 +61,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const raw = localStorage.getItem(KEY);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- loading saved data once on mount
-      if (raw) setData(JSON.parse(raw));
+      if (raw) setData(migrate(JSON.parse(raw)));
     } catch {
       // ignore broken saved data
     }
@@ -78,7 +92,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return;
         }
         const cloud = row?.data as AppData | undefined;
-        if (cloud && cloud.profile) setData(cloud);
+        if (cloud && cloud.profile) setData(migrate(cloud));
         syncedFor.current = user.id;
       });
   }, [user, loaded]);

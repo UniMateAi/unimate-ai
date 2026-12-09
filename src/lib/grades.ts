@@ -7,6 +7,7 @@ export type Assessment = {
   weight: number; // % of the unit, e.g. 30
   dueDate: string; // ISO date "2026-03-14", or "" if unknown
   mark: number | null; // % achieved, null if not marked yet
+  submitted?: boolean; // ticked off on the Due Dates page
 };
 
 export type Unit = {

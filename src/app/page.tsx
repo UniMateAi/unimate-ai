@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { supabase } from "@/lib/supabase";
 
 const features = [
   { icon: "📅", title: "Every due date in one place", body: "Add your assessments once and see what's coming up across all your units." },
@@ -8,17 +9,18 @@ const features = [
   { icon: "📊", title: "GPA and WAM", body: "Your 7-point GPA and weighted average mark, worked out automatically." },
 ];
 
-export default function Home() {
+export default function Landing() {
+  const start = supabase ? "/login" : "/onboarding";
   return (
     <div className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
         <Logo />
         <div className="flex gap-2">
-          <Link href="/login" className="rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100">
+          <Link href={supabase ? "/login" : "/home"} className="rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100">
             Log in
           </Link>
-          <Link href="/tracker" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100">
-            Open tracker
+          <Link href={start} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100">
+            Get started
           </Link>
         </div>
       </header>
@@ -36,7 +38,7 @@ export default function Home() {
             HD, D, CR or pass, and keeps your GPA and WAM up to date.
           </p>
           <div className="mt-8 flex gap-3">
-            <Link href="/onboarding" className="rounded-lg bg-emerald-600 px-5 py-3 font-medium text-white hover:bg-emerald-700">
+            <Link href={start} className="rounded-lg bg-emerald-600 px-5 py-3 font-medium text-white hover:bg-emerald-700">
               Get started free
             </Link>
           </div>

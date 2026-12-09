@@ -63,7 +63,6 @@ export function UnitCard({
                 <tr>
                   <th className="pb-2 font-medium">Assessment</th>
                   <th className="pb-2 font-medium">Weight %</th>
-                  <th className="pb-2 font-medium">Due</th>
                   <th className="pb-2 font-medium">Mark %</th>
                   <th />
                 </tr>
@@ -76,9 +75,6 @@ export function UnitCard({
                     </td>
                     <td className="py-1 pr-2">
                       <input className="cell w-20" type="number" min={0} max={100} value={a.weight} onChange={(e) => updateAssessment(a.id, { weight: Number(e.target.value) })} />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <input className="cell" type="date" value={a.dueDate} onChange={(e) => updateAssessment(a.id, { dueDate: e.target.value })} />
                     </td>
                     <td className="py-1 pr-2">
                       <input

@@ -415,3 +415,17 @@ export function claimGoal(g: Game, goal: GoalStatus): Game {
   // keep the list short: only the last ~20 claims matter
   return addEgg({ ...g, goalsClaimed: [...g.goalsClaimed.slice(-20), goal.claimKey] }, goal.reward);
 }
+
+// Player level from lifetime XP: every level needs 100 more XP than the last
+// (level 1 -> 2 needs 300, 2 -> 3 needs 400, ...).
+export function playerLevel(xpTotal: number) {
+  let level = 1;
+  let need = 300;
+  let left = xpTotal;
+  while (left >= need) {
+    left -= need;
+    level += 1;
+    need += 100;
+  }
+  return { level, into: left, need };
+}

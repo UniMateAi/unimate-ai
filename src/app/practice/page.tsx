@@ -177,7 +177,7 @@ function Sets() {
             <h2 className="mb-2 text-sm font-semibold text-emerald-700">
               {u.code} <span className="font-normal text-slate-500">{u.name}</span>
             </h2>
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-slate-100 card">
               {sets.map((s) => (
                 <li key={s.id}>
                   <button onClick={() => setEditing(s.id)} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm hover:bg-slate-50">

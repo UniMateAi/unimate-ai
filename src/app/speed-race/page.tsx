@@ -130,7 +130,7 @@ function Race() {
         </section>
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="space-y-3 card p-4">
             <p className="font-semibold">Host a race</p>
             {sources.filter((s) => s.questions.length >= TO_WIN).length === 0 ? (
               <p className="text-xs text-slate-500">You need a question set with at least {TO_WIN} questions. Make one on the Practice page.</p>
@@ -149,7 +149,7 @@ function Race() {
             )}
           </div>
           <form
-            className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+            className="space-y-3 card p-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (joinCode.trim().length === 4) connect(joinCode.trim().toUpperCase(), false);
@@ -176,7 +176,7 @@ function Race() {
       <div className="mx-auto max-w-md space-y-4 text-center">
         <p className="text-sm text-slate-500">Share this code with your friends</p>
         <p className="font-mono text-5xl font-bold tracking-[0.3em] text-orange-600">{code}</p>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-left">
+        <div className="card p-4 text-left">
           <p className="mb-2 text-sm font-semibold">
             Players ({players.length}/{MAX_PLAYERS})
           </p>
@@ -205,7 +205,7 @@ function Race() {
   }
 
   const scoreboard = (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="space-y-2 card p-4">
       {ranked.map((p) => (
         <div key={p.id}>
           <div className="flex justify-between text-xs">
@@ -271,7 +271,7 @@ function Race() {
 
 function Feature({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="card p-4">
       <div className="mx-auto grid place-items-center">{icon}</div>
       <p className="mt-1 font-semibold">{title}</p>
       <p className="text-slate-500">{body}</p>

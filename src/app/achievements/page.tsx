@@ -43,7 +43,7 @@ function AchievementsView() {
               const done = p >= a.target;
               const claimed = g.claimed.includes(a.id);
               return (
-                <div key={a.id} className={`rounded-xl border p-4 ${done ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"}`}>
+                <div key={a.id} className={`rounded-3xl border-2 border-b-[5px] p-4 ${done ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"}`}>
                   <p className="flex items-center gap-1 font-semibold">
                     {a.title} {claimed && <CheckCircle2 size={15} className="text-emerald-600" />}
                   </p>

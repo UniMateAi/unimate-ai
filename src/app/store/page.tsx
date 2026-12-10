@@ -42,12 +42,12 @@ function StoreView() {
             const price = EGG_PRICE[r];
             const short = price - balance;
             return (
-              <div key={r} className={`overflow-hidden rounded-xl border bg-white ${RARITY_STYLE[r].border}`}>
+              <div key={r} className={`overflow-hidden rounded-3xl border-2 border-b-[5px] bg-white ${RARITY_STYLE[r].border}`}>
                 <div className={`grid h-28 place-items-center ${RARITY_STYLE[r].bg}`}>
                   <EggIcon rarity={r} size={52} />
                 </div>
                 <div className="space-y-2 p-4">
-                  <p className="font-semibold">{RARITY_STYLE[r].label} Egg</p>
+                  <p className="font-display text-lg font-bold">{RARITY_STYLE[r].label} Egg</p>
                   <p className="text-xs text-slate-500">{EGG_BLURB[r]}</p>
                   <p className="text-[11px] text-slate-500">
                     Hatches after {HATCH[r].correct} correct answers or {HATCH[r].hours}h

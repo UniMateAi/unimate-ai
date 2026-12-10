@@ -74,7 +74,7 @@ function DueDatesView() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={add} className="rounded-xl border border-slate-200 bg-white p-4">
+      <form onSubmit={add} className="card p-4">
         <p className="mb-3 text-sm font-semibold">Add a due date</p>
         <div className="grid gap-2 sm:grid-cols-[1fr_2fr_auto_6rem_auto]">
           <select className={input} value={unitId || data.units[0].id} onChange={(e) => setUnitId(e.target.value)}>
@@ -100,7 +100,7 @@ function DueDatesView() {
               <h2 className={`mb-2 text-sm font-semibold ${g.title === "Overdue" ? "text-red-600" : ""}`}>
                 {g.title} <span className="font-normal text-slate-400">({g.items.length})</span>
               </h2>
-              <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+              <ul className="divide-y divide-slate-100 card">
                 {g.items.map(({ unit, a }) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                     <input
@@ -134,7 +134,7 @@ function DueDatesView() {
             {showDone ? "Hide" : "Show"} submitted ({done.length})
           </button>
           {showDone && (
-            <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            <ul className="mt-2 divide-y divide-slate-100 card">
               {done.map(({ unit, a }) => (
                 <li key={a.id} className="flex items-center gap-3 px-4 py-3 text-sm text-slate-500">
                   <input

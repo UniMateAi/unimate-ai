@@ -46,10 +46,10 @@ export default function Login() {
   const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-emerald-500";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-sky-50 to-violet-50 px-4 py-5">
+    <div className="min-h-screen bg-transparent px-4 py-5">
       <Logo />
-      <div className="mx-auto mt-16 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl shadow-slate-200/60">
-      <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+      <div className="mx-auto mt-16 w-full max-w-sm card p-6">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-violet-100 text-violet-600">
         <Sparkles />
       </div>
       <h1 className="mt-3 text-center text-xl font-bold">{mode === "signup" ? "Create your free account" : "Welcome back!"}</h1>
@@ -95,7 +95,7 @@ export default function Login() {
             {message.text}
           </p>
         )}
-        <button disabled={busy} className="w-full rounded-lg bg-gradient-to-r from-green-500 to-emerald-500 py-3 text-sm font-semibold text-white disabled:opacity-60">
+        <button disabled={busy} className="w-full rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-500 py-3 text-sm font-semibold text-white disabled:opacity-60">
           {busy ? "One sec…" : mode === "signup" ? "Sign up" : "Log in"}
         </button>
       </form>

@@ -54,7 +54,8 @@ export function summariseUnit(unit: Unit): UnitSummary {
   const totalWeight = sum(unit.assessments.map((a) => a.weight));
   const marked = unit.assessments.filter((a) => a.mark !== null);
   const markedWeight = sum(marked.map((a) => a.weight));
-  const remainingWeight = Math.max(0, totalWeight - markedWeight);
+  // If the listed weights don't reach 100%, treat the gap as work still to come.
+  const remainingWeight = Math.max(0, Math.max(100, totalWeight) - markedWeight);
   const earned = sum(marked.map((a) => ((a.mark ?? 0) * a.weight) / 100));
   const currentAverage = markedWeight > 0 ? (earned / markedWeight) * 100 : null;
   const projected =
@@ -66,7 +67,7 @@ export function summariseUnit(unit: Unit): UnitSummary {
 
   if (unit.finalMark !== null) {
     status = "done";
-  } else if (totalWeight === 0) {
+  } else if (totalWeight === 0 && markedWeight === 0) {
     status = "no-data";
   } else if (remainingWeight === 0) {
     status = "done";

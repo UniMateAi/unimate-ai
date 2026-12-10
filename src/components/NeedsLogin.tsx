@@ -10,7 +10,7 @@ export function NeedsLogin({ what, children }: { what: string; children: ReactNo
   const { user, authEnabled } = useStore();
   if (user) return <>{children}</>;
   return (
-    <div className="mx-auto mt-6 max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center">
+    <div className="mx-auto mt-6 max-w-md card p-8 text-center">
       <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-500">
         <Lock size={22} />
       </span>

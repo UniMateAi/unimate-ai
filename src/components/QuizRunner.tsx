@@ -117,7 +117,7 @@ export function QuizRunner({
           {questions.map((q, k) => {
             const ok = picked[k] === q.answer;
             return (
-              <div key={q.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+              <div key={q.id} className="card p-4 text-sm">
                 <p className="flex items-start gap-2 font-medium">
                   {ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" /> : <XCircle size={16} className="mt-0.5 shrink-0 text-red-500" />}
                   {q.prompt}
@@ -176,7 +176,7 @@ export function QuizRunner({
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="card p-6 shadow-sm">
         <p className="text-lg font-semibold">{q.prompt}</p>
         <div className="mt-5 space-y-2">
           {q.options.map((o, k) => {

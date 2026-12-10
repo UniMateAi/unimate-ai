@@ -83,7 +83,7 @@ function Board() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className="card p-4">
         <h2 className="mb-3 flex items-center gap-2 font-semibold">
           <Crown size={18} className="text-amber-500" /> Top students
         </h2>

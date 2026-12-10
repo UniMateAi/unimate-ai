@@ -92,7 +92,7 @@ function GroupList({ title, groups, onOpen }: { title: string; groups: Group[]; 
       <h2 className="mb-2 font-semibold">{title}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {groups.map((g) => (
-          <button key={g.id} onClick={() => onOpen(g)} className="rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-300">
+          <button key={g.id} onClick={() => onOpen(g)} className="card p-4 text-left hover:border-emerald-300">
             <p className="font-semibold">{g.name}</p>
             <p className="text-xs text-slate-500">
               {[g.unit_code, g.uni].filter(Boolean).join(" · ")} · {g.group_members?.[0]?.count ?? 0} members
@@ -260,7 +260,7 @@ function GroupDetail({ group, isMember, onBack, onChanged }: { group: Group; isM
           {shared.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">No sets shared yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-slate-100 card">
               {shared.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0 flex-1">
@@ -291,7 +291,7 @@ function GroupDetail({ group, isMember, onBack, onChanged }: { group: Group; isM
 
         <section>
           <h2 className="mb-2 font-semibold">Members ({members.length})</h2>
-          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-100 card">
             {[...members]
               .sort((a, b) => (b.public_profiles?.week_xp ?? 0) - (a.public_profiles?.week_xp ?? 0))
               .map((m) => (

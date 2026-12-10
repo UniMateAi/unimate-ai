@@ -12,7 +12,7 @@ type DraftUnit = { code: string; name: string; creditPoints: number };
 
 const input = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500";
 const primary =
-  "flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-green-500 to-emerald-500 py-3 text-sm font-semibold text-white hover:from-green-600 hover:to-emerald-600 disabled:opacity-50";
+  "flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-500 py-3 text-sm font-semibold text-white disabled:opacity-50";
 
 export default function Onboarding() {
   const router = useRouter();
@@ -52,7 +52,7 @@ export default function Onboarding() {
     setDraftUnits((us) => us.map((u, j) => (j === i ? { ...u, ...patch } : u)));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-sky-50 to-violet-50 px-4 py-5">
+    <div className="min-h-screen bg-transparent px-4 py-5">
       <Logo />
       <div className="mx-auto mt-6 max-w-sm">
         <div className="flex items-center justify-between">
@@ -60,7 +60,7 @@ export default function Onboarding() {
             <span
               key={n}
               className={`grid h-7 w-7 place-items-center rounded-full text-xs font-semibold ${
-                n <= step ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"
+                n <= step ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-500"
               }`}
             >
               {n}
@@ -68,7 +68,7 @@ export default function Onboarding() {
           ))}
         </div>
         <div className="mt-2 h-1.5 rounded-full bg-slate-200">
-          <div className="h-1.5 rounded-full bg-emerald-500 transition-all" style={{ width: `${(step / 4) * 100}%` }} />
+          <div className="h-1.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all" style={{ width: `${(step / 4) * 100}%` }} />
         </div>
       </div>
 
@@ -165,8 +165,8 @@ export default function Onboarding() {
 
 function Card({ icon, title, subtitle, children }: { icon: ReactNode; title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="space-y-4 rounded-2xl bg-white p-6 shadow-xl shadow-slate-200/60">
-      <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-emerald-600">{icon}</div>
+    <div className="space-y-4 card p-6">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-violet-100 text-violet-600">{icon}</div>
       <div className="text-center">
         <h1 className="text-xl font-bold">{title}</h1>
         <p className="text-xs text-slate-500">{subtitle}</p>

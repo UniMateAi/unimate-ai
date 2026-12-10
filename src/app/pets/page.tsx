@@ -90,7 +90,7 @@ function PetsView() {
             <Info size={14} /> Your best pet boosts XP in Practice Mode. Pet powers are off in Exam Mode to keep it fair.
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2 card px-4 py-3 text-sm">
             <span className="font-medium">When I hatch a duplicate:</span>
             {([
               ["keep", "Keep it"],
@@ -141,12 +141,12 @@ function PetsView() {
                   const need = HATCH[e.rarity];
                   const hoursLeft = Math.max(0, need.hours - (now - e.boughtAt) / 3600_000);
                   return (
-                    <div key={e.id} className={`rounded-xl border-2 bg-white p-3 ${RARITY_STYLE[e.rarity].border}`}>
+                    <div key={e.id} className={`rounded-3xl border-2 border-b-[5px] bg-white p-3 ${RARITY_STYLE[e.rarity].border}`}>
                       <div className={`grid h-24 place-items-center rounded-lg ${RARITY_STYLE[e.rarity].bg}`}>
                         <EggIcon rarity={e.rarity} />
                       </div>
                       <div className="mt-2 flex items-center justify-between">
-                        <p className="font-semibold">{RARITY_STYLE[e.rarity].label} Egg</p>
+                        <p className="font-display text-lg font-bold">{RARITY_STYLE[e.rarity].label} Egg</p>
                       </div>
                       {ready ? (
                         <button onClick={() => doHatch(e.id)} className="mt-2 w-full rounded-md bg-gradient-to-r from-pink-500 to-rose-500 py-1.5 text-xs font-semibold text-white">
@@ -230,13 +230,13 @@ function PetCard({ id }: { id: string }) {
   const powers = speciesPowers(s.id);
 
   return (
-    <div className={`rounded-xl border-2 bg-white p-3 ${active ? "border-emerald-400 ring-2 ring-emerald-100" : RARITY_STYLE[s.rarity].border}`}>
+    <div className={`rounded-3xl border-2 border-b-[5px] bg-white p-3 ${active ? "border-emerald-400 ring-2 ring-emerald-100" : RARITY_STYLE[s.rarity].border}`}>
       <div className={`relative grid h-24 place-items-center rounded-lg text-5xl ${RARITY_STYLE[s.rarity].bg}`}>
         {s.emoji}
         {active && <span className="absolute left-2 top-2 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">Equipped</span>}
       </div>
       <div className="mt-2 flex items-center justify-between">
-        <p className="font-semibold">{s.name}</p>
+        <p className="font-display text-lg font-bold">{s.name}</p>
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${RARITY_STYLE[s.rarity].badge}`}>{RARITY_STYLE[s.rarity].label}</span>
       </div>
       <div className="mt-1 flex items-center justify-between text-xs">

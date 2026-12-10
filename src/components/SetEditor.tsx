@@ -40,7 +40,7 @@ export function SetEditor({ set, unitLabel, onChange, onDelete, onClose }: { set
 
       <ol className="space-y-2">
         {set.questions.map((q, n) => (
-          <li key={q.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+          <li key={q.id} className="card p-4 text-sm">
             <div className="flex gap-2">
               <span className="font-semibold text-slate-400">{n + 1}.</span>
               <div className="flex-1">
@@ -62,7 +62,7 @@ export function SetEditor({ set, unitLabel, onChange, onDelete, onClose }: { set
         ))}
       </ol>
 
-      <form onSubmit={addQuestion} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <form onSubmit={addQuestion} className="space-y-3 card p-4">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold">Add a question</p>
           <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs">

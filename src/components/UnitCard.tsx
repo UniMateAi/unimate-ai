@@ -22,7 +22,7 @@ export function UnitCard({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
+    <div className="card">
       <button className="flex w-full items-center justify-between gap-4 p-5 text-left" onClick={() => setOpen((o) => !o)}>
         <div>
           <p className="text-xs font-semibold tracking-wide text-emerald-700">{unit.code || "UNIT"}</p>

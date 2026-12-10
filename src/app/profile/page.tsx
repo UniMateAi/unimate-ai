@@ -37,7 +37,7 @@ function ProfileForm() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <section className="space-y-4 card p-5">
         <h2 className="font-semibold">Edit profile</h2>
         <label className="block space-y-1">
           <span className="text-xs font-semibold">First name</span>
@@ -91,7 +91,7 @@ function ProfileForm() {
         </button>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 text-sm">
+      <section className="card p-5 text-sm">
         <h2 className="mb-2 font-semibold">Account</h2>
         {user ? (
           <>

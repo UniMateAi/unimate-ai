@@ -93,6 +93,14 @@ function ProfileForm() {
 
       <section className="card p-5 text-sm">
         <h2 className="mb-2 font-semibold">Account</h2>
+        <p className="mb-3 flex items-center justify-between rounded-2xl bg-violet-50 px-3 py-2 font-bold text-violet-700">
+          <span>Plan: {data.plan === "premium" ? "Premium 👑" : "Free"}</span>
+          {data.plan !== "premium" && (
+            <Link href="/premium" className="text-xs underline">
+              See Premium
+            </Link>
+          )}
+        </p>
         {user ? (
           <>
             <p className="text-slate-600">Logged in as {user.email}. Your data saves to your account.</p>

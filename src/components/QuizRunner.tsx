@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, XCircle, Zap } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { activePowers, POWERS, recordAnswer, type Question } from "@/lib/game";
+import { usage } from "@/lib/plan";
+import { Paywall } from "@/components/Paywall";
 
 type Mode = "practice" | "exam";
 
@@ -20,7 +22,7 @@ export function QuizRunner({
   minutes: number | null;
   onExit: () => void;
 }) {
-  const { data, setGame } = useStore();
+  const { data, setGame, isPremium } = useStore();
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<(number | null)[]>(() => questions.map(() => null));
   const [revealed, setRevealed] = useState(false); // practice only
@@ -134,6 +136,18 @@ export function QuizRunner({
         </div>
         <button onClick={onExit} className="w-full rounded-lg bg-slate-900 py-3 text-sm font-semibold text-white">
           Done
+        </button>
+      </div>
+    );
+  }
+
+  // Free plan: stop practice once today's questions run out.
+  if (mode === "practice" && !isPremium && !revealed && usage(data.game).questionsLeft === 0) {
+    return (
+      <div className="space-y-4">
+        <Paywall title="Daily limit reached!" body="You've answered all your free practice questions for today. Nice work!" />
+        <button onClick={finish} className="mx-auto block rounded-2xl bg-slate-900 px-6 py-3 text-white">
+          See my results
         </button>
       </div>
     );

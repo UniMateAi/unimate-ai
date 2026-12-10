@@ -182,6 +182,10 @@ export type Game = {
   petsSold: number;
   petsHatched: number;
   racesWon: number;
+  dayAnswered: number; // practice questions answered today (free limit)
+  weekExams: number; // exams started this week (free limit)
+  monthKey: string;
+  monthUploads: number; // AI uploads this month (free limit)
   eggs: Egg[];
   pets: Pet[];
   claimed: string[]; // achievement ids
@@ -206,6 +210,10 @@ export const newGame = (): Game => ({
   petsSold: 0,
   petsHatched: 0,
   racesWon: 0,
+  dayAnswered: 0,
+  weekExams: 0,
+  monthKey: "",
+  monthUploads: 0,
   eggs: [],
   pets: [],
   claimed: [],
@@ -234,8 +242,10 @@ export function freshen(g: Game, now = new Date()): Game {
   const dk = dayKey(now);
   const wk = weekKey(now);
   let next = g;
-  if (g.dayKey !== dk) next = { ...next, dayKey: dk, dayXp: 0 };
-  if (g.weekKey !== wk) next = { ...next, weekKey: wk, weekXp: 0 };
+  const mk = dk.slice(0, 7);
+  if (g.dayKey !== dk) next = { ...next, dayKey: dk, dayXp: 0, dayAnswered: 0 };
+  if (g.weekKey !== wk) next = { ...next, weekKey: wk, weekXp: 0, weekExams: 0 };
+  if (g.monthKey !== mk) next = { ...next, monthKey: mk, monthUploads: 0 };
   // Streak breaks if you missed a whole day.
   if (next.lastStudyDay) {
     const gap = Math.round((Date.parse(dk) - Date.parse(next.lastStudyDay)) / 86400000);
@@ -345,6 +355,7 @@ export function recordAnswer(
       dayXp: g.dayXp + xp,
       weekXp: g.weekXp + xp,
       answered: g.answered + 1,
+      dayAnswered: g.dayAnswered + (mode === "practice" ? 1 : 0),
       correct: g.correct + (correct ? 1 : 0),
       streak,
       lastStudyDay: dk,

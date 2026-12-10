@@ -10,6 +10,8 @@ import { Field, NoQuestions, SourcePicker, setupInput, shuffle, useSourceState, 
 import { useStore } from "@/lib/store";
 import { newId } from "@/lib/grades";
 import { activePet, petBoost, species } from "@/lib/game";
+import { FREE_LIMITS, usage } from "@/lib/plan";
+import { Paywall } from "@/components/Paywall";
 
 export default function Practice() {
   return (
@@ -44,14 +46,17 @@ function PracticeView() {
 }
 
 function Setup({ onStart }: { onStart: (c: QuizConfig) => void }) {
-  const { data } = useStore();
+  const { data, isPremium } = useStore();
   const { sources, source, sourceId, setSourceId } = useSourceState();
+  const left = usage(data.game).questionsLeft;
   const [count, setCount] = useState(10);
   const [timer, setTimer] = useState(false);
   const [minutes, setMinutes] = useState(10);
   const pet = activePet(data.game);
 
   if (sources.length === 0) return <NoQuestions />;
+  if (!isPremium && left === 0)
+    return <Paywall title="That's your 50 for today! 🎉" body="You've used all your free practice questions for today. Come back tomorrow, or go unlimited." />;
 
   return (
     <div className="space-y-4 rounded-2xl bg-white p-6 shadow-xl shadow-slate-200/60">
@@ -108,6 +113,11 @@ function Setup({ onStart }: { onStart: (c: QuizConfig) => void }) {
       >
         Start Practice <ArrowRight size={16} />
       </button>
+      {!isPremium && (
+        <p className="text-center text-xs font-bold text-slate-500">
+          Free plan: {left} of {FREE_LIMITS.questionsPerDay} practice questions left today
+        </p>
+      )}
       {source && source.questions.length < count && (
         <p className="text-center text-xs text-slate-500">This source only has {source.questions.length} questions, so you&apos;ll get all of them.</p>
       )}

@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { User } from "@supabase/supabase-js";
 import type { Unit } from "./grades";
 import { freshen, newGame, weekKey, type Game, type QuestionSet } from "./game";
+import type { Plan } from "./plan";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -38,10 +39,11 @@ export type AppData = {
   units: Unit[];
   game: Game;
   sets: QuestionSet[];
+  plan: Plan; // set by the payment system once it's connected
 };
 
 const KEY = "unimate-data-v1";
-const empty = (): AppData => ({ profile: null, units: [], game: newGame(), sets: [] });
+const empty = (): AppData => ({ profile: null, units: [], game: newGame(), sets: [], plan: "free" });
 
 type Store = {
   data: AppData;
@@ -52,6 +54,7 @@ type Store = {
   setUnits: (fn: (units: Unit[]) => Unit[]) => void;
   setGame: (fn: (g: Game) => Game) => void;
   setSets: (fn: (sets: QuestionSet[]) => QuestionSet[]) => void;
+  isPremium: boolean;
   reset: () => void;
   logOut: () => Promise<void>;
 };
@@ -151,6 +154,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setUnits: (fn) => setData((d) => ({ ...d, units: fn(d.units) })),
     setGame: (fn) => setData((d) => ({ ...d, game: fn(d.game) })),
     setSets: (fn) => setData((d) => ({ ...d, sets: fn(d.sets) })),
+    isPremium: data.plan === "premium",
     reset: () => setData(empty()),
     logOut: async () => {
       await supabase?.auth.signOut();

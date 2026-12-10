@@ -11,6 +11,7 @@ import {
   Egg,
   Users,
   User,
+  Crown,
   type LucideIcon,
 } from "lucide-react";
 
@@ -36,6 +37,7 @@ export const NAV: NavItem[] = [
   { href: "/store", label: "Pet Store", description: "Spend XP on eggs", icon: ShoppingBag, tone: "text-teal-600 bg-teal-50", gradient: "from-teal-500 to-emerald-500", ready: true },
   { href: "/pets", label: "Pet Collection", description: "View your pets and eggs", icon: Egg, tone: "text-pink-600 bg-pink-50", gradient: "from-pink-500 to-rose-500", ready: true },
   { href: "/groups", label: "Study Groups", description: "Collaborate and learn together", icon: Users, tone: "text-indigo-600 bg-indigo-50", gradient: "from-indigo-500 to-blue-500", ready: true },
+  { href: "/premium", label: "Premium", description: "Unlimited everything", icon: Crown, tone: "text-fuchsia-600 bg-fuchsia-50", gradient: "from-fuchsia-500 to-violet-600", ready: true },
   { href: "/profile", label: "Profile & Settings", description: "Manage your account", icon: User, tone: "text-slate-600 bg-slate-100", gradient: "from-slate-500 to-slate-600", ready: true },
 ];
 

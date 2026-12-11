@@ -17,7 +17,7 @@ const ROWS: [string, string, string][] = [
   ["Grades, weights and due dates", "Unlimited", "Unlimited"],
   ["Practice questions", `${FREE_LIMITS.questionsPerDay} a day`, "Unlimited"],
   ["Exam Mode", `${FREE_LIMITS.examsPerWeek} a week`, "Unlimited"],
-  ["AI questions from your notes", `${FREE_LIMITS.uploadsPerMonth} uploads a month`, "Unlimited"],
+  ["AI questions from your notes", `${FREE_LIMITS.uploadsPerWeek} PDFs a week`, "Unlimited"],
   ["Pets, XP, streaks and quests", "✓", "✓"],
   ["Leaderboards, groups and Speed Race", "✓", "✓"],
 ];
@@ -41,7 +41,7 @@ function PremiumView() {
           <div className="mt-3 grid grid-cols-3 gap-3 text-center">
             <Left n={u.questionsLeft} of={FREE_LIMITS.questionsPerDay} label="questions left today" />
             <Left n={u.examsLeft} of={FREE_LIMITS.examsPerWeek} label="exams left this week" />
-            <Left n={u.uploadsLeft} of={FREE_LIMITS.uploadsPerMonth} label="AI uploads left this month" />
+            <Left n={u.uploadsLeft} of={FREE_LIMITS.uploadsPerWeek} label="PDF uploads left this week" />
           </div>
         </section>
       )}

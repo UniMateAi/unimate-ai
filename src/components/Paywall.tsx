@@ -9,7 +9,7 @@ export function Paywall({ title, body, onClose }: { title: string; body: string;
       <h2 className="mt-2 text-2xl font-bold">{title}</h2>
       <p className="mt-1 font-semibold text-white/90">{body}</p>
       <p className="mt-4 text-sm font-bold">
-        Premium: unlimited questions, exams and AI uploads from {PRICES.monthly}/month
+        Premium: unlimited questions, exams and PDF uploads from {PRICES.monthly}/month
       </p>
       <Link href="/premium" className="btn-3d mt-4 inline-block rounded-2xl bg-white px-6 py-3 font-extrabold text-violet-700">
         See Premium

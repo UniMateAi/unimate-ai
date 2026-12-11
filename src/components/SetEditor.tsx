@@ -33,7 +33,7 @@ export function SetEditor({ set, unitLabel, onChange, onDelete, onClose }: { set
         <Sparkles size={18} className="text-violet-600" />
         <div className="flex-1">
           <p className="font-medium text-violet-900">Generate questions from your notes</p>
-          <p className="text-xs text-violet-700">Upload lecture slides or PDFs and get a full set of questions, cue cards or a practice exam. Free: 3 uploads a month. Premium: unlimited. Coming soon.</p>
+          <p className="text-xs text-violet-700">Upload lecture slides or PDFs and get a full set of questions, cue cards or a practice exam. Free: 3 PDFs a week. Premium: unlimited. Coming soon.</p>
         </div>
         <span className="rounded-full bg-violet-200 px-2 py-0.5 text-[10px] font-semibold text-violet-800">SOON</span>
       </div>

@@ -137,6 +137,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             correct: g.correct,
             answered: g.answered,
             study_seconds: g.studySeconds,
+            race_answered: g.raceAnswered,
+            race_correct: g.raceCorrect,
+            races_won: g.racesWon,
             updated_at: new Date().toISOString(),
           })
           .then(({ error }) => error && console.error("Couldn't update leaderboard profile", error));

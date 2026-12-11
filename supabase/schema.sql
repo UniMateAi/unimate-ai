@@ -49,6 +49,10 @@ drop policy if exists "update own profile" on public.public_profiles;
 create policy "update own profile" on public.public_profiles for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create index if not exists public_profiles_week on public.public_profiles (week_key, week_xp desc);
 create index if not exists public_profiles_total on public.public_profiles (xp_total desc);
+-- Speed Race leaderboard
+alter table public.public_profiles add column if not exists race_answered int not null default 0;
+alter table public.public_profiles add column if not exists race_correct int not null default 0;
+alter table public.public_profiles add column if not exists races_won int not null default 0;
 
 create table if not exists public.study_groups (
   id uuid primary key default gen_random_uuid(),

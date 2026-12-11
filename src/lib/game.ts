@@ -182,6 +182,8 @@ export type Game = {
   petsSold: number;
   petsHatched: number;
   racesWon: number;
+  raceAnswered: number; // Speed Race questions answered (race leaderboard)
+  raceCorrect: number; // Speed Race questions answered correctly
   dayAnswered: number; // practice questions answered today (free limit)
   weekExams: number; // exams started this week (free limit)
   weekUploads: number; // AI uploads (PDFs/notes) this week (free limit)
@@ -209,6 +211,8 @@ export const newGame = (): Game => ({
   petsSold: 0,
   petsHatched: 0,
   racesWon: 0,
+  raceAnswered: 0,
+  raceCorrect: 0,
   dayAnswered: 0,
   weekExams: 0,
   weekUploads: 0,
@@ -353,6 +357,8 @@ export function recordAnswer(
       answered: g.answered + 1,
       dayAnswered: g.dayAnswered + (mode === "practice" ? 1 : 0),
       correct: g.correct + (correct ? 1 : 0),
+      raceAnswered: g.raceAnswered + (mode === "race" ? 1 : 0),
+      raceCorrect: g.raceCorrect + (mode === "race" && correct ? 1 : 0),
       streak,
       lastStudyDay: dk,
       eggs,

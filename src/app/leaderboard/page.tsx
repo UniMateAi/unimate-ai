@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Building2, Crown, Globe, Medal } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { NeedsLogin } from "@/components/NeedsLogin";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { freshen, weekKey } from "@/lib/game";
@@ -11,9 +11,7 @@ import { freshen, weekKey } from "@/lib/game";
 export default function Leaderboard() {
   return (
     <AppShell page="/leaderboard">
-      <NeedsLogin what="the Leaderboard">
-        <Board />
-      </NeedsLogin>
+      <Board />
     </AppShell>
   );
 }
@@ -21,7 +19,7 @@ export default function Leaderboard() {
 type Row = { user_id: string; name: string; uni: string; degrees: string[]; xp_total: number; week_xp: number; week_key: string; correct: number; answered: number; study_seconds: number };
 
 function Board() {
-  const { data, user } = useStore();
+  const { data, user, authEnabled } = useStore();
   const [scope, setScope] = useState<"uni" | "degree" | "global">("uni");
   const [period, setPeriod] = useState<"week" | "all">("week");
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -30,7 +28,7 @@ function Board() {
   const g = freshen(data.game);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || !user) return;
     let q = supabase.from("public_profiles").select("user_id,name,uni,degrees,xp_total,week_xp,week_key,correct,answered,study_seconds").limit(50);
     if (scope === "uni") q = q.eq("uni", profile.uni);
     if (scope === "degree" && profile.degrees.length) q = q.overlaps("degrees", profile.degrees);
@@ -39,9 +37,13 @@ function Board() {
       if (e) setError("Couldn't load the leaderboard. Has the database been set up?");
       else setRows(d as Row[]);
     });
-  }, [scope, period, profile.uni, profile.degrees]);
+  }, [scope, period, profile.uni, profile.degrees, user]);
 
-  const myRank = rows ? rows.findIndex((r) => r.user_id === user?.id) + 1 : 0;
+  // Without an account you only see yourself.
+  const selfRow: Row = { user_id: "me", name: profile.name, uni: profile.uni, degrees: profile.degrees, xp_total: g.xpTotal, week_xp: g.weekXp, week_key: g.weekKey, correct: g.correct, answered: g.answered, study_seconds: g.studySeconds };
+  const shown = user ? rows : [selfRow];
+  const myId = user?.id ?? "me";
+  const myRank = shown ? shown.findIndex((r) => r.user_id === myId) + 1 : 0;
   const score = (r: Row) => (period === "week" ? r.week_xp : r.xp_total);
 
   return (
@@ -87,12 +89,26 @@ function Board() {
         <h2 className="mb-3 flex items-center gap-2 font-semibold">
           <Crown size={18} className="text-amber-500" /> Top students
         </h2>
+        {!user && (
+          <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {authEnabled ? (
+              <>
+                <Link href="/login" className="font-bold underline">
+                  Log in
+                </Link>{" "}
+                to see how you rank against other students.
+              </>
+            ) : (
+              "Other students show up here once accounts are switched on. For now it's just you!"
+            )}
+          </p>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
-        {!rows && !error && <p className="text-sm text-slate-500">Loading…</p>}
-        {rows && rows.length === 0 && <p className="text-sm text-slate-500">Nobody here yet. Answer some questions to be first!</p>}
+        {!shown && !error && <p className="text-sm text-slate-500">Loading…</p>}
+        {shown && shown.length === 0 && <p className="text-sm text-slate-500">Nobody here yet. Answer some questions to be first!</p>}
         <ol className="space-y-2">
-          {rows?.map((r, i) => {
-            const me = r.user_id === user?.id;
+          {shown?.map((r, i) => {
+            const me = r.user_id === myId;
             return (
               <li key={r.user_id} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${me ? "border-emerald-300 bg-emerald-50" : "border-slate-100"}`}>
                 <span className="w-7 text-center font-bold text-slate-500">

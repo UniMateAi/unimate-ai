@@ -27,6 +27,12 @@ Then open http://localhost:3000.
 
 Without these the app still works and saves on the device only.
 
+For password resets, add `https://unimate-ai.netlify.app/reset-password` under Supabase -> Authentication -> URL Configuration -> Redirect URLs.
+
+## AI question generation
+
+`src/app/api/generate/route.ts` turns a PDF or pasted notes into questions with Claude Haiku 5.5. Set `ANTHROPIC_API_KEY` in Netlify (mark it secret, never `NEXT_PUBLIC_`) and redeploy. Set a monthly spend limit in the Claude Console. When logins are on, only signed-in users can call it. The free weekly upload limit is enforced in the browser for now.
+
 ## Deploy
 
 Hosted on Netlify: connect this GitHub repo, and it builds with `npm run build`.

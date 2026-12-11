@@ -43,6 +43,12 @@ export default function Login() {
     setBusy(false);
   }
 
+  async function forgot() {
+    if (!email) return setMessage({ tone: "error", text: "Type your email above first, then tap Forgot password." });
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    setMessage(error ? { tone: "error", text: error.message } : { tone: "info", text: "Check your email for a link to set a new password." });
+  }
+
   const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-emerald-500";
 
   return (
@@ -90,6 +96,11 @@ export default function Login() {
           />
           {mode === "signup" && <span className="text-xs text-slate-500">At least 8 characters</span>}
         </label>
+        {mode === "login" && (
+          <button type="button" onClick={forgot} className="-mt-2 text-xs font-semibold text-violet-600 hover:underline">
+            Forgot password?
+          </button>
+        )}
         {message && (
           <p className={`rounded-lg px-3 py-2 text-sm ${message.tone === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>
             {message.text}

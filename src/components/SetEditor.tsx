@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { AiGenerate } from "./AiGenerate";
 import { newId } from "@/lib/grades";
 import type { Question, QuestionSet } from "@/lib/game";
 
@@ -29,14 +30,7 @@ export function SetEditor({ set, unitLabel, onChange, onDelete, onClose }: { set
       </div>
       <input className={`${input} text-lg font-semibold`} value={set.title} onChange={(e) => onChange({ ...set, title: e.target.value })} placeholder="Set title, e.g. Week 3: Memory" />
 
-      <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm">
-        <Sparkles size={18} className="text-violet-600" />
-        <div className="flex-1">
-          <p className="font-medium text-violet-900">Generate questions from your notes</p>
-          <p className="text-xs text-violet-700">Upload lecture slides or PDFs and get a full set of questions, cue cards or a practice exam. Free: 3 PDFs a week. Premium: unlimited. Coming soon.</p>
-        </div>
-        <span className="rounded-full bg-violet-200 px-2 py-0.5 text-[10px] font-semibold text-violet-800">SOON</span>
-      </div>
+      <AiGenerate onQuestions={(qs) => onChange({ ...set, questions: [...set.questions, ...qs] })} />
 
       <ol className="space-y-2">
         {set.questions.map((q, n) => (

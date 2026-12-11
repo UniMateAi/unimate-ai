@@ -98,7 +98,13 @@ async function generate(content: Anthropic.ContentBlockParam[]): Promise<{ quest
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return { error: "Too many requests right now. Try again in a minute." };
     if (e instanceof Anthropic.AuthenticationError) return { error: "AI generation isn't set up properly yet (bad key)." };
-    if (e instanceof Anthropic.APIError) return { error: `AI error (${e.status}). Try again.` };
+    if (e instanceof Anthropic.APIError) {
+      const body = e.error as { error?: { message?: string } } | undefined;
+      const detail = body?.error?.message ?? e.message;
+      console.error("Anthropic API error", e.status, detail);
+      if (/credit balance/i.test(detail)) return { error: "AI is out of credit. The site owner needs to top up." };
+      return { error: `AI error (${e.status}): ${detail}` };
+    }
     console.error(e);
     return { error: "Something went wrong. Try again." };
   }

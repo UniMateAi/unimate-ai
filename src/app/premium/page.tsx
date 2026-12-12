@@ -1,6 +1,9 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Check, Loader2 } from "lucide-react";
+import { callApi } from "@/lib/api";
 import { AppShell } from "@/components/AppShell";
 import { useStore } from "@/lib/store";
 import { FREE_LIMITS, PRICES, usage } from "@/lib/plan";
@@ -23,8 +26,47 @@ const ROWS: [string, string, string][] = [
 ];
 
 function PremiumView() {
-  const { data, isPremium } = useStore();
+  const { data, isPremium, user, authEnabled, subscription, refreshSubscription } = useStore();
   const u = usage(data.game);
+  const [busy, setBusy] = useState<"month" | "year" | "portal" | null>(null);
+  const [error, setError] = useState("");
+  const [justPaid, setJustPaid] = useState(false);
+
+  // Back from Stripe: the webhook can take a few seconds, so check a few times.
+  useEffect(() => {
+    if (!window.location.search.includes("paid=1")) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL once on mount
+    setJustPaid(true);
+    const timers = [1500, 4000, 8000, 15000].map((ms) => setTimeout(refreshSubscription, ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once
+  }, []);
+
+  async function go(kind: "month" | "year" | "portal") {
+    setBusy(kind);
+    setError("");
+    const res = await callApi<{ url?: string }>(kind === "portal" ? "/api/stripe/portal" : "/api/stripe/checkout", { interval: kind });
+    if (res.url) window.location.assign(res.url);
+    else {
+      setError(res.error ?? "Something went wrong. Try again.");
+      setBusy(null);
+    }
+  }
+
+  const buy = (interval: "month" | "year") =>
+    !authEnabled ? (
+      <button disabled className="mt-4 w-full rounded-2xl bg-slate-200 py-3 font-bold text-slate-500">
+        Payments coming soon
+      </button>
+    ) : !user ? (
+      <Link href="/login" className="mt-4 block w-full rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-3 font-bold text-white">
+        Log in to upgrade
+      </Link>
+    ) : (
+      <button onClick={() => go(interval)} disabled={!!busy} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-3 font-bold text-white disabled:opacity-60">
+        {busy === interval && <Loader2 size={16} className="animate-spin" />} Upgrade
+      </button>
+    );
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -34,6 +76,27 @@ function PremiumView() {
         <p className="mt-1 font-semibold text-white/90">Unlimited questions, exams and AI study sets from your own notes.</p>
         {isPremium && <p className="pill mt-3 bg-white text-violet-700">You&apos;re Premium! 🎉</p>}
       </section>
+
+      {justPaid && !isPremium && (
+        <p className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 p-4 font-bold text-emerald-800">
+          <Loader2 size={16} className="animate-spin" /> Payment received! Switching on Premium…
+        </p>
+      )}
+      {error && <p className="rounded-2xl bg-red-50 p-4 text-center font-bold text-red-700">{error}</p>}
+
+      {isPremium && subscription && (
+        <section className="card p-5 text-center">
+          <p className="font-bold">
+            {subscription.interval === "year" ? "Yearly" : "Monthly"} plan
+            {subscription.current_period_end &&
+              ` · ${subscription.cancel_at_period_end ? "ends" : "renews"} ${new Date(subscription.current_period_end).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}`}
+          </p>
+          {subscription.status === "past_due" && <p className="mt-1 text-sm font-bold text-red-600">Your last payment failed. Update your card to keep Premium.</p>}
+          <button onClick={() => go("portal")} disabled={!!busy} className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-2.5 font-bold text-white disabled:opacity-60">
+            {busy === "portal" && <Loader2 size={16} className="animate-spin" />} Manage or cancel
+          </button>
+        </section>
+      )}
 
       {!isPremium && (
         <section className="card p-5">
@@ -67,11 +130,13 @@ function PremiumView() {
         </table>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <PriceCard title="Monthly" price={PRICES.monthly} per="/month" note="Cancel any time" />
-        <PriceCard title="Yearly" price={PRICES.yearly} per="/year" note="Best value: save 50%" highlight />
-      </section>
-      <p className="text-center text-sm font-semibold text-slate-500">Payments are being set up. Premium will be available very soon!</p>
+      {!isPremium && (
+        <section className="grid gap-4 sm:grid-cols-2">
+          <PriceCard title="Monthly" price={PRICES.monthly} per="/month" note="Cancel any time" action={buy("month")} />
+          <PriceCard title="Yearly" price={PRICES.yearly} per="/year" note="Best value: save 50%" highlight action={buy("year")} />
+        </section>
+      )}
+      <p className="text-center text-xs font-semibold text-slate-400">Secure payment by Stripe. Cancel any time from this page.</p>
     </div>
   );
 }
@@ -88,7 +153,7 @@ function Left({ n, of, label }: { n: number; of: number; label: string }) {
   );
 }
 
-function PriceCard({ title, price, per, note, highlight }: { title: string; price: string; per: string; note: string; highlight?: boolean }) {
+function PriceCard({ title, price, per, note, highlight, action }: { title: string; price: string; per: string; note: string; highlight?: boolean; action: React.ReactNode }) {
   return (
     <div className={`card p-6 text-center ${highlight ? "border-violet-400" : ""}`}>
       {highlight && <span className="pill bg-violet-600 text-white">Most popular</span>}
@@ -105,9 +170,7 @@ function PriceCard({ title, price, per, note, highlight }: { title: string; pric
           </li>
         ))}
       </ul>
-      <button disabled className="mt-4 w-full rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-3 text-white opacity-60">
-        Coming soon
-      </button>
+      {action}
     </div>
   );
 }

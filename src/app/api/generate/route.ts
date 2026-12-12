@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { admin, countUpload, FREE_UPLOADS, isPremium, requestUser, uploadsUsed } from "@/lib/server/admin";
 
 // Turns a PDF or pasted notes into multiple choice / true-false questions.
 // Needs ANTHROPIC_API_KEY set in Netlify. Without it, returns a friendly "not switched on" error.
@@ -25,8 +26,17 @@ export async function POST(req: Request) {
     return Response.json({ error: "AI question generation isn't switched on yet. Check back soon!" }, { status: 503 });
   }
 
-  // When logins are set up, only signed-in users can spend AI credits.
-  if (supabase) {
+  // When logins are set up, only signed-in users can spend AI credits,
+  // and free users' weekly uploads are counted on the server.
+  let countFor: string | null = null;
+  if (admin) {
+    const user = await requestUser(req);
+    if (!user) return Response.json({ error: "Log in to generate questions." }, { status: 401 });
+    if (!(await isPremium(user.id))) {
+      if ((await uploadsUsed(user.id)) >= FREE_UPLOADS) return Response.json({ error: "limit", limit: true }, { status: 402 });
+      countFor = user.id;
+    }
+  } else if (supabase) {
     const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
     const { data } = token ? await supabase.auth.getUser(token) : { data: { user: null } };
     if (!data.user) return Response.json({ error: "Log in to generate questions." }, { status: 401 });
@@ -70,6 +80,7 @@ export async function POST(req: Request) {
       const ping = setInterval(() => controller.enqueue(enc.encode(" ")), 3000);
       controller.enqueue(enc.encode(" "));
       const result = await generate(content);
+      if (countFor && "questions" in result) await countUpload(countFor).catch((e) => console.error("Couldn't count upload", e));
       clearInterval(ping);
       controller.enqueue(enc.encode(JSON.stringify(result)));
       controller.close();

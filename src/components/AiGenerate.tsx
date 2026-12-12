@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FileUp, Loader2, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { supabase } from "@/lib/supabase";
+import { callApi } from "@/lib/api";
 import { freshen, type Question } from "@/lib/game";
 import { newId } from "@/lib/grades";
 import { FREE_LIMITS, usage } from "@/lib/plan";
@@ -32,10 +32,12 @@ export function AiGenerate({ onQuestions }: { onQuestions: (qs: Question[]) => v
       else body.append("notes", notes);
       body.append("count", String(count));
       body.append("kind", kind);
-      const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined;
-      const res = await fetch("/api/generate", { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      const json = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
-      if (!res.ok || json.error) return setMsg({ ok: false, text: json.error ?? "Something went wrong. Try again." });
+      const json = await callApi<{ questions?: Omit<Question, "id">[]; limit?: boolean }>("/api/generate", body);
+      if (json.limit) {
+        setGame((g) => ({ ...freshen(g), weekUploads: FREE_LIMITS.uploadsPerWeek }));
+        return setPaywall(true);
+      }
+      if (json.error || !json.questions) return setMsg({ ok: false, text: json.error ?? "Something went wrong. Try again." });
       const qs: Question[] = json.questions.map((q: Omit<Question, "id">) => ({ ...q, id: newId() }));
       onQuestions(qs);
       setGame((g) => {

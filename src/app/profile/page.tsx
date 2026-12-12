@@ -18,7 +18,7 @@ export default function ProfilePage() {
 const input = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500";
 
 function ProfileForm() {
-  const { data, setProfile, user, authEnabled, logOut, reset } = useStore();
+  const { data, setProfile, user, authEnabled, logOut, reset, isPremium } = useStore();
   const [p, setP] = useState<Profile>(data.profile!);
   const [saved, setSaved] = useState(false);
   const isDouble = p.degrees.length > 1;
@@ -94,8 +94,8 @@ function ProfileForm() {
       <section className="card p-5 text-sm">
         <h2 className="mb-2 font-semibold">Account</h2>
         <p className="mb-3 flex items-center justify-between rounded-2xl bg-violet-50 px-3 py-2 font-bold text-violet-700">
-          <span>Plan: {data.plan === "premium" ? "Premium 👑" : "Free"}</span>
-          {data.plan !== "premium" && (
+          <span>Plan: {isPremium ? "Premium 👑" : "Free"}</span>
+          {!isPremium && (
             <Link href="/premium" className="text-xs underline">
               See Premium
             </Link>

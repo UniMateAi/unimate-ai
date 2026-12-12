@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { recordAnswer, type Question } from "@/lib/game";
 import { raceBank } from "@/lib/raceQuestions";
+import { blank, rank, step, TO_WIN, type Player, type Stat } from "@/lib/race";
 
 export default function SpeedRace() {
   const [tab, setTab] = useState<"race" | "board">("race");
@@ -29,10 +30,8 @@ export default function SpeedRace() {
   );
 }
 
-const TO_WIN = 10;
 const MAX_PLAYERS = 4;
 const RACE_SECONDS = 180;
-const WRONGS_PER_STEP_BACK = 2;
 const WIN_BONUS = 100;
 const BOT_WIN_BONUS = 50;
 const QUICK_FIRE = "quickfire";
@@ -45,24 +44,6 @@ const BOT_LEVELS = {
 } as const;
 type BotLevel = keyof typeof BOT_LEVELS;
 
-type Player = { id: string; name: string; host: boolean };
-type Stat = { pos: number; correct: number; answered: number; wrong: number };
-type Phase = "menu" | "lobby" | "racing" | "done";
-const blank: Stat = { pos: 0, correct: 0, answered: 0, wrong: 0 };
-
-// One answer's effect: right = forward a spot, every 2nd wrong = back a spot.
-function step(s: Stat, ok: boolean): Stat {
-  if (ok) return { ...s, pos: s.pos + 1, correct: s.correct + 1, answered: s.answered + 1 };
-  const wrong = s.wrong + 1;
-  return { ...s, wrong, answered: s.answered + 1, pos: wrong % WRONGS_PER_STEP_BACK === 0 ? Math.max(0, s.pos - 1) : s.pos };
-}
-
-// Highest spot wins. Ties go to more correct, then fewer wrong.
-function rank(players: Player[], stats: Record<string, Stat>) {
-  const s = (id: string) => stats[id] ?? blank;
-  return [...players].sort((a, b) => s(b.id).pos - s(a.id).pos || s(b.id).correct - s(a.id).correct || s(a.id).wrong - s(b.id).wrong);
-}
-
 // Wall-clock time, read only from event handlers.
 function clock() {
   return Date.now();
@@ -72,6 +53,8 @@ function makeCode() {
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   return Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
 }
+
+type Phase = "menu" | "lobby" | "racing" | "done";
 
 function Race() {
   const { data, user, setGame, authEnabled } = useStore();

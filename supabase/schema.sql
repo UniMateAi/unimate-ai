@@ -103,3 +103,30 @@ drop policy if exists "share own sets" on public.shared_sets;
 create policy "share own sets" on public.shared_sets for insert to authenticated with check (auth.uid() = author);
 drop policy if exists "delete own shared sets" on public.shared_sets;
 create policy "delete own shared sets" on public.shared_sets for delete to authenticated using (auth.uid() = author);
+
+-- ---------- Premium (written only by the server via Stripe webhooks) ----------
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  status text not null default 'none',
+  interval text,
+  current_period_end timestamptz,
+  cancel_at_period_end boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.subscriptions enable row level security;
+drop policy if exists "see own subscription" on public.subscriptions;
+create policy "see own subscription" on public.subscriptions for select to authenticated using (auth.uid() = user_id);
+-- No insert/update policies on purpose: users can't make themselves Premium.
+
+-- ---------- AI upload counts for the free plan (written only by the server) ----------
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  week_key text not null,
+  uploads int not null default 0,
+  primary key (user_id, week_key)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "see own usage" on public.ai_usage;
+create policy "see own usage" on public.ai_usage for select to authenticated using (auth.uid() = user_id);

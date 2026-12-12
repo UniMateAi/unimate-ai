@@ -55,9 +55,15 @@ type Store = {
   setGame: (fn: (g: Game) => Game) => void;
   setSets: (fn: (sets: QuestionSet[]) => QuestionSet[]) => void;
   isPremium: boolean;
+  subscription: Subscription | null;
+  refreshSubscription: () => void;
   reset: () => void;
   logOut: () => Promise<void>;
 };
+
+// Premium status, written only by the server when Stripe confirms a payment.
+export type Subscription = { status: string; interval: string | null; current_period_end: string | null; cancel_at_period_end: boolean };
+const ACTIVE = ["active", "trialing", "past_due"];
 
 const StoreContext = createContext<Store | null>(null);
 
@@ -66,6 +72,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const syncedFor = useRef<string | null>(null); // which user's cloud data we've loaded
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [subTick, setSubTick] = useState(0);
 
   // 1. Load what's saved on this device.
   useEffect(() => {
@@ -107,6 +115,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         syncedFor.current = user.id;
       });
   }, [user, loaded]);
+
+  // 3b. Look up Premium for the logged-in user.
+  useEffect(() => {
+    if (!supabase || !user) return;
+    supabase
+      .from("subscriptions")
+      .select("status,interval,current_period_end,cancel_at_period_end")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data: row }) => setSubscription((row as Subscription | null) ?? null));
+  }, [user, subTick]);
 
   // 4. Save every change: to this device straight away, and to the account
   //    a moment later (so typing doesn't send a request per keystroke).
@@ -157,11 +176,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setUnits: (fn) => setData((d) => ({ ...d, units: fn(d.units) })),
     setGame: (fn) => setData((d) => ({ ...d, game: fn(d.game) })),
     setSets: (fn) => setData((d) => ({ ...d, sets: fn(d.sets) })),
-    isPremium: data.plan === "premium",
+    isPremium: !!user && !!subscription && ACTIVE.includes(subscription.status),
+    subscription: user ? subscription : null,
+    refreshSubscription: () => setSubTick((n) => n + 1),
     reset: () => setData(empty()),
     logOut: async () => {
       await supabase?.auth.signOut();
       syncedFor.current = null;
+      setSubscription(null);
       localStorage.removeItem(KEY);
       setData(empty());
     },
